@@ -29,6 +29,7 @@ jobs:
       - run: node ci/node_modules/playwright/cli.js install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
       - run: node ci/check-network-isolation.mjs
+      - run: node tests/practice-feedback.cjs
       - run: node eval/run-product-experience.mjs
       - run: node eval/run-learning-evidence.mjs
       - run: node eval/run-review-insights.mjs

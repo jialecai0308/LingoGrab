@@ -82,7 +82,7 @@ const staticChecks = [
   ['语言资产按三条内容路线统计', html.includes("['基础词库',") && html.includes("['智能精选',") && html.includes("['个人拾取',")],
   ['材料或目标变化后会取消旧 AI 响应', html.includes('pickupRequestController') && html.includes('smartRequestController') && html.includes('invalidatePickupRequest') && html.includes('invalidateSmartRequest')],
   ['智能精选场景暴露明确选中状态', html.includes('data-smart-scene="work" aria-pressed="true"') && html.includes("item.setAttribute('aria-pressed',String(selected))")],
-  ['点赞点踩默认弱化', html.includes('class="reaction-details"') && html.includes('<summary>反馈这段解释</summary>')],
+  ['点赞点踩和 AI 共用轻量工具区', html.includes('class="feedback-tools"') && !html.includes('<summary>反馈这段解释</summary>')],
 ]
 for (const [name, pass] of staticChecks) check('产品闭环', name, pass, pass ? '存在对应实现' : '缺少实现')
 
@@ -212,10 +212,10 @@ try {
   await retryPage.locator('#checkBtn').click()
   const retryFeedback = await retryPage.locator('#feedback').innerText()
   check('浏览器旅程', '真正错误必须重输', !(await retryPage.locator('#nextBtn').count()) && (await retryPage.locator('#checkBtn').innerText()) === '提交答案', await retryPage.locator('#feedback h3').innerText())
-  check('浏览器旅程', '错误反馈先给答案和动作', (await retryPage.locator('#feedback h3').innerText()) === '正确答案是 clarify' && retryFeedback.includes('输入 clarify，再提交一次'), retryFeedback)
+  check('浏览器旅程', '错误反馈先给答案和动作', (await retryPage.locator('#feedback h3').innerText()) === '正确答案是 clarify' && retryFeedback.includes('再试一次。'), retryFeedback)
   check('浏览器旅程', '学习页不暴露系统分层', !/语义相似分析|词书缓存|实时 AI|本地判断/.test(retryFeedback), retryFeedback)
-  check('浏览器旅程', '更多解释默认收起', !(await retryPage.locator('.feedback-details').getAttribute('open')) && !(await retryPage.locator('#aiExplainBtn').isVisible()), '详细解释和 AI 入口未抢占主流程')
-  await retryPage.locator('.reaction-details summary').click()
+  const lexiconExplanation = await retryPage.evaluate(() => card().c.explanation)
+  check('浏览器旅程', '词卡解析只展示一遍，AI 结果按需出现', retryFeedback.split(lexiconExplanation).length === 2 && !(await retryPage.locator('#aiExtra').isVisible()) && await retryPage.locator('.feedback-tools #aiExplainBtn').isVisible(), retryFeedback)
   await retryPage.locator('[data-reaction="like"]').click()
   await retryPage.locator('#reactionStatus').waitFor({ state: 'visible' })
   await retryPage.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢')
