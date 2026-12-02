@@ -126,6 +126,7 @@ try {
   }, seeded)
   await page.reload({ waitUntil: 'networkidle' })
 
+  await page.locator('#todayMore').evaluate(element => { element.open = true })
   const counts = await page.locator('#reviewForecast .forecast-day b').allInnerTexts()
   check('浏览器旅程', '今天页渲染恰好 7 个日期格', counts.length === 7, counts.join(','))
   check('浏览器旅程', '页面合并逾期并排除第 8 天', counts[0] === '2' && counts[1] === '1' && counts[3] === '1' && counts.reduce((sum, item) => sum + Number(item), 0) === 4, counts.join(','))

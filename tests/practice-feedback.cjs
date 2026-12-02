@@ -56,6 +56,8 @@ async function verify(browser, url, width) {
     await page.getByRole('button', { name: '设置学习偏好', exact: true }).click();
     await page.getByRole('button', { name: '保存并回到今天' }).click();
 
+    assert.equal(await page.locator('#todayMore').evaluate(el => el.open), false);
+    assert.ok(await page.getByRole('button', { name: '继续练习', exact: true }).isVisible());
     // Use a fixed curated card to verify the copy and a known accepted synonym.
     await page.evaluate(() => {
       beginQueue([{ type: 'deck', deckId: 'en-b1', id: 'en-update' }], { route: 'today' });

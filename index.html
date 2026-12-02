@@ -164,6 +164,12 @@
     @media(max-width:680px){.settings-feedback .form-row{grid-template-columns:1fr;gap:0}}
     .first-preferences-form{width:min(100%,360px);margin:12px auto 0;text-align:left}
     .first-preferences-form .btn{margin-top:10px}
+    .today-more{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+    .today-more>summary{cursor:pointer;color:var(--sage-deep);font-size:14px;font-weight:600;width:fit-content;min-height:44px;display:list-item}
+    #startTodayBtn{background:var(--sage-deep);color:var(--paper);min-height:52px;min-width:180px;font-weight:700;font-size:16px}
+    #today>.page>.page-head{margin-bottom:18px}
+    #today .page-head h1{font-size:clamp(30px,3.6vw,44px);line-height:1.25;margin:8px 0 10px}
+    @media(max-width:820px){#today .page-head h1 br{display:none}.today-card{padding:20px}.today-meta{margin-bottom:14px}#startTodayBtn{width:100%}}
   </style>
 </head>
 <body>
@@ -187,12 +193,13 @@
     </aside>
     <main class="main">
       <section class="screen on" id="today"><div class="page">
-        <div class="page-head"><div><div class="date-label">TODAY · 10 MINUTES</div><h1>今天，拾一点<br>真实表达。</h1><p>把读过、听过、工作中遇过的语言，慢慢变成自己的。</p></div></div>
+        <div class="page-head"><div><div class="date-label">TODAY</div><h1>今天，拾一点<br>真实表达。</h1><p>把读过、听过、工作中遇过的语言，慢慢变成自己的。</p></div></div>
         <div class="today-card"><div><h2 id="todayTitle">从今天的 3 道练习开始</h2><p id="todayDescription">先完成一次主动回忆，系统再按表现安排下一次练习。</p><div class="today-meta"><div><b id="streakCount">0</b><span>连续天数</span></div><div><b id="dueCount">0</b><span>今日待练</span></div><div><b id="masteredCount">0</b><span>已练表达</span></div></div></div><button class="btn light" id="startTodayBtn">开始今日练习</button></div>
-        <div class="panel review-forecast"><div class="forecast-head"><div><h2>未来 7 天复习</h2><p id="forecastSummary">按当前学习记录生成</p></div><p>逾期内容并入今天 · 日程会随作答更新</p></div><div class="forecast-grid" id="reviewForecast" aria-label="未来七天复习安排"></div></div>
-        <div class="section-title"><h2>今天学什么</h2><p>进度保存在当前浏览器</p></div><div class="deck-row" id="deckRow"></div>
+        <details class="today-more" id="todayMore"><summary>词书与复习安排</summary>        <div class="panel review-forecast"><div class="forecast-head"><div><h2>未来 7 天复习</h2><p id="forecastSummary">按当前学习记录生成</p></div><p>逾期内容并入今天 · 日程会随作答更新</p></div><div class="forecast-grid" id="reviewForecast" aria-label="未来七天复习安排"></div></div>
+<div class="section-title"><h2>今天学什么</h2><p>进度保存在当前浏览器</p></div><div class="deck-row" id="deckRow"></div>
         <div class="section-title"><h2>内容从哪里来</h2><p>三条路径，共用一套复习系统</p></div>
         <div class="sources"><div class="source" data-screen="library" tabindex="0" role="button"><b><em>01</em>基础词库</b><small>职场英语，以及日常、旅行、职场法语，随时开学。</small></div><div class="source" data-screen="smart" tabindex="0" role="button"><b><em>02</em>智能精选</b><small>按你的场景、难度和待巩固内容挑选表达。</small></div><div class="source" data-screen="import" tabindex="0" role="button"><b><em>03</em>个人拾取</b><small>把文章、纪要与真实上下文沉淀下来。</small></div></div>
+        </details>
       </div></section>
       <section class="screen" id="study"><div class="study-wrap"><div class="study-card"><div class="study-head"><b id="studyDeck"></b><span id="studyIndex"></span></div><div class="study-progress"><i id="studyBar"></i></div><div class="study-body"><div class="translation" id="translation"></div><div class="cloze" id="cloze"></div><input class="answer" id="answer" autocomplete="off" autocapitalize="off" placeholder="输入缺失的词或表达"><button class="btn submit" id="checkBtn">检查答案</button><div class="feedback" id="feedback"></div><div class="source-note">词频排序参考 FrequencyWords（CC BY-SA 4.0）· 语境例句来自 Tatoeba（CC BY 2.0 FR）</div></div></div></div></section>
       <section class="screen" id="library"><div class="page"><div class="page-head"><div><div class="date-label">LANGUAGE LIBRARY</div><h2>全部词库</h2><p>先选学习语言，再像选书一样选择适合自己的级别。</p></div><p id="libraryCount"></p></div><div class="library-tabs" role="tablist" aria-label="词库来源"><button class="scope-tab on" data-scope="system" role="tab">系统词库</button><button class="scope-tab" data-scope="picked" role="tab">我的词书</button></div><p class="library-note" id="libraryNote"></p><div class="library-controls"><div><div class="language-select-label">我想学</div><div class="library-tools" role="tablist" aria-label="学习语言"><button class="filter" data-filter="en" role="tab">English 英语</button><button class="filter" data-filter="fr" role="tab">Français 法语</button></div></div></div><div class="term-list book-mode" id="termList"></div></div></section>
@@ -606,7 +613,7 @@
       $('#profileLine').setAttribute('aria-label',`${languageName}资产：${breakdown.map(([label,done,count])=>`${label} ${done}/${count}`).join('，')}`);
       $('#todayTitle').textContent=pending?(remaining?`今天练 ${pending} 个表达`:`还有 ${pending} 个到期表达可复习`):'今天的练习已经完成';
       $('#todayDescription').textContent=pending?(remaining?`已完成 ${completed}/${goal}。先回忆，再看解释；系统会按表现安排下一次练习。`:'已达到每日目标，可以继续复习到期内容。'):'今天学过的内容已经进入复习排期，可以继续添加真实表达。';
-      button.textContent=pending?(remaining?'开始今日练习':'继续复习'):'今天已完成';
+      button.textContent=pending?(remaining?(completed?'继续练习':'开始练习'):'继续复习'):'今天已完成';
       button.disabled=!pending;
       progress.style.width=percent+'%';
       progress.parentElement.setAttribute('aria-valuenow',String(percent));
@@ -676,7 +683,7 @@
       focusScreenHeading('#firstPreferencesTitle');
     }
     function renderStudyComplete(){if(roundRoute==='trial'&&sessionStats.answered)return renderFirstPreferences();const total=sessionStats.answered,firstTry=sessionStats.firstTryCorrect,retried=sessionStats.retried,scheduledReviews=sessionStats.answered?sessionStats.scheduledReviews:0,delayedFirstTry=sessionStats.answered?sessionStats.delayedFirstTry:0,accuracy=total?Math.round(firstTry/total*100):0,delayedAccuracy=scheduledReviews?Math.round(delayedFirstTry/scheduledReviews*100):null,delayedDisplay=scheduledReviews?`${delayedFirstTry}/${scheduledReviews}`:'—',sources=new Set(studyQueue.map(ref=>ref.type==='picked'?'picked':ref.deckId)),source=sources.values().next().value,collectionTotal=source==='picked'?state.picked.filter(item=>item.lang===state.preferredLang).length:source?deckSize(DECKS[source]):0,collectionName=source==='picked'?'我的练习卡':DECKS[source]?.title;if(studySessionId&&total&&!sessionCompleteLogged){trackEvent('session_complete',{sessionId:studySessionId,total,firstTryCorrect:firstTry,retried,scheduledReviews,delayedRecallRate:delayedAccuracy??0,source:'study'});sessionCompleteLogged=true;measureJourney('round_complete');save()}$('#studyDeck').textContent='本轮完成';$('#studyIndex').textContent=`${total} 个表达`;$('#studyBar').style.width='100%';$('.study-body').innerHTML=`<div class="session-complete"><div class="complete-mark">✓</div><h2>${total?'这轮练习完成了':'今天没有待练内容'}</h2><p>${total?(sources.size===1?`${esc(collectionName)}共 ${collectionTotal} 张，其他卡片会在后续轮次出现。`:'回到今天可查看练习进度和下次复习。'):'可以生成新练习卡，或去词库开始另一轮练习。'}</p><div class="session-summary"><div><b>${total}</b><span>本轮完成</span></div><div><b>${accuracy}%</b><span>第一次就答对</span></div><div><b>${scheduledReviews}</b><span>旧题复习</span></div><div><b>${delayedDisplay}</b><span>隔天仍记得</span></div></div><details class="metric-help"><summary>这两个数是什么意思？</summary><p>“旧题复习”是本轮里以前学过、今天回来复习的题数；“隔天仍记得”显示这些旧题中第一次就答对的数量，例如 1/1。样本少时只是本轮记录，不代表能力已稳定。</p></details><div class="feedback-actions" style="justify-content:center"><button class="btn dark" id="backTodayBtn">回到今天</button><button class="btn ghost" id="goPickupBtn">生成新练习卡</button></div></div>`;$('#backTodayBtn').onclick=()=>{studyQueue=[];go('today')};$('#goPickupBtn').onclick=()=>{studyQueue=[];go('import')}}
-    function renderStudy(){retryRequired=false;if(studyPosition>=studyQueue.length)return renderStudyComplete();const current=card();if(!current){studyPosition+=1;return renderStudy()}const {d,c,i}=current;$('.study-body').innerHTML=studyBodyMarkup();$('#studyDeck').textContent=roundRoute==='trial'?'英语 · 首题体验':d.title;$('#studyIndex').textContent=`${i+1} / ${studyQueue.length}`;$('#studyBar').style.width=`${(i+1)/studyQueue.length*100}%`;$('#translation').textContent=c.translation;$('#cloze').innerHTML=clozeMarkup(c.cloze);const a=$('#answer');if(c.kind==='corpus-choice'){const options=$('#choiceOptions'),note=$('#corpusNote');note.hidden=false;note.innerHTML=`${roundRoute==='trial'?'从四个选项里选出缺少的词。':'根据中文和原句，从四个词中选出缺失的一项；语料卡未经逐张人工审校。'}<span class="corpus-credit">例句：${(c.sourceIds||[]).map(id=>`<a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(id)}" target="_blank" rel="noopener">Tatoeba #${esc(id)}</a>`).join(' · ')}</span>`;options.hidden=false;options.innerHTML=c.choices.map(choice=>`<button type="button" data-choice="${esc(choice)}">${esc(choice)}</button>`).join('');options.querySelectorAll('button').forEach(button=>button.onclick=()=>{a.value=button.dataset.choice;check()});a.style.display='none';$('#checkBtn').style.display='none'}$('#checkBtn').onclick=check;a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();check()}};a.oninput=()=>{
+    function renderStudy(){retryRequired=false;if(studyPosition>=studyQueue.length)return renderStudyComplete();const current=card();if(!current){studyPosition+=1;return renderStudy()}const {d,c,i}=current;$('.study-body').innerHTML=studyBodyMarkup();$('#studyDeck').textContent=roundRoute==='trial'?'英语 · 首题体验':d.title;$('#studyIndex').textContent=`${i+1} / ${studyQueue.length}`;$('#studyBar').style.width=`${(i+1)/studyQueue.length*100}%`;$('#translation').textContent=c.translation;$('#cloze').innerHTML=clozeMarkup(c.cloze);const a=$('#answer');if(c.kind==='corpus-choice'){const options=$('#choiceOptions'),note=$('#corpusNote');note.hidden=false;note.innerHTML=`${roundRoute==='trial'?'先试一题：点选缺少的词，答完就能看用法。':'根据中文和原句，从四个词中选出缺失的一项；语料卡未经逐张人工审校。'}<span class="corpus-credit">例句：${(c.sourceIds||[]).map(id=>`<a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(id)}" target="_blank" rel="noopener">Tatoeba #${esc(id)}</a>`).join(' · ')}</span>`;options.hidden=false;options.innerHTML=c.choices.map(choice=>`<button type="button" data-choice="${esc(choice)}">${esc(choice)}</button>`).join('');options.querySelectorAll('button').forEach(button=>button.onclick=()=>{a.value=button.dataset.choice;check()});a.style.display='none';$('#checkBtn').style.display='none'}$('#checkBtn').onclick=check;a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();check()}};a.oninput=()=>{
       if(!retryRequired||!a.value)return;
       const blank=$('#cloze .blank');
       if(blank)blank.textContent='?';
@@ -694,6 +701,7 @@
       const current=card();
       if(!current)return;
       const {c,d}=current,input=$('#answer'),submit=$('#checkBtn');
+      if(input.disabled)return;
       const value=norm(input.value),grade=gradeAnswer(value,c),ok=grade.correct;
       const acceptable=grade.kind==='acceptable',passedAfterRetry=ok&&retryRequired;
       const mistakeKind=ok?'':classifyMistake(value,c,d.lang).kind;

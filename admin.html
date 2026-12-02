@@ -27,6 +27,7 @@
   <div class="data-start" id="analyticsCoverage"></div>
   <h2>用户概况 <span>不看作答原文，只看匿名结构化行为</span></h2><div class="grid" id="overview"></div>
   <h2>关键动作 <span>每项独立去重，可以跳过词库直接练习</span></h2><div class="funnel-wrap"><div class="funnel-head"><div class="seg" id="audience"><button data-audience="all">含爬虫</button><button data-audience="humans" class="on">真人</button><button data-audience="people">按账号合并</button></div><span class="tag" id="funnelMethod"></span></div><div class="funnel" id="funnel"></div></div>
+  <h2>单题作答 <span>全部上报次数，含爬虫；与上方去重设备口径不同</span></h2><div class="grid" id="cardActivity"></div><p class="journey-note" id="cardActivityNote"></p>
   <h2>首次体验与日常练习</h2>
   <p class="journey-note" id="journeyNote"></p>
   <div class="split">
@@ -96,6 +97,10 @@ const BOOK_NAMES=new Map([
 ]);
 const ROUND_NAMES=new Map([['guide','旧版新手引导'],['today','今日练习'],['book','词书'],['smart','智能精选'],['pickup','个人制卡']]);
 function renderJourney(data){
+  const activity=data.cardActivity;
+  $('#cardActivity').innerHTML=[card('提交答案',activity?fmt(activity.submissions):'—','每次提交立即计入'),card('完成作答',activity?fmt(activity.completions):'—','答对或纠正后计入，无需做完整轮')].join('');
+  $('#cardActivityNote').textContent=activity?.measuredFrom?`本期从 ${activity.measuredFrom} 收到逐题事件。重输后的成功计一次完成，重复练习也会计入题次。`:'本期尚无逐题作答记录，历史整轮汇总不折算为逐题记录。';
+
   const journey=data.journey;
   const steps=journey?.byMode?.[audience];
   const hasMeasurements=Boolean(journey?.measuredFrom);
