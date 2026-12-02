@@ -1,0 +1,125 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = http.createServer(async (request, response) => {
+  const pathname = new URL(request.url, 'http://localhost').pathname;
+  const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+  try {
+    if (!file.startsWith(root + path.sep)) throw new Error('Invalid file');
+    const data = await fs.readFile(file);
+    response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }).end(data);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+async function verify(browser, url, width) {
+  const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: width < 600 });
+  const browserErrors = [];
+  const votes = [];
+  const ai = [];
+  page.on('pageerror', error => browserErrors.push(error.message));
+  const { isolatePage } = await import('../ci/browser-fixtures.mjs');
+  await isolatePage(page);
+  await page.route('**/api/track', route => route.fulfill({ json: { ok: true } }));
+  await page.route('**/api/feedback', route => {
+    votes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.route('**/api/pickup', route => {
+    ai.push(route.request().postDataJSON());
+    return route.fulfill({ json: { content: '补充例句：Send me an update after the meeting.' } });
+  });
+
+  try {
+    assert.equal((await page.goto(url)).status(), 200);
+    const choice = page.locator('#choiceOptions');
+    await choice.waitFor({ state: 'visible' });
+    const target = await page.evaluate(() => card().c.target);
+    await choice.locator('button').filter({ hasNotText: new RegExp('^' + target + '$') }).first().click();
+    const answer = page.locator('#answer');
+    const blank = page.locator('#cloze .blank');
+    assert.equal(await blank.textContent(), target, 'a wrong choice reveals the word');
+    await answer.fill(target.slice(0, 1));
+    assert.equal(await blank.textContent(), '?', 'the first retry character clears the answer in the sentence');
+    assert.ok(!(await answer.getAttribute('placeholder')).includes(target));
+    await answer.fill('');
+    assert.equal(await blank.textContent(), '?', 'deleting the draft does not reveal the answer again');
+    await answer.fill(target);
+    await page.getByRole('button', { name: '提交答案', exact: true }).click();
+    assert.equal(await blank.textContent(), target, 'successful submission completes the sentence');
+    await page.getByRole('button', { name: '设置学习偏好', exact: true }).click();
+    await page.getByRole('button', { name: '保存并回到今天' }).click();
+
+    assert.equal(await page.locator('#todayMore').evaluate(el => el.open), false);
+    assert.ok(await page.getByRole('button', { name: '继续练习', exact: true }).isVisible());
+    // Use a fixed curated card to verify the copy and a known accepted synonym.
+    await page.evaluate(() => {
+      beginQueue([{ type: 'deck', deckId: 'en-b1', id: 'en-update' }], { route: 'today' });
+      go('study');
+    });
+    await answer.fill('updation');
+    await answer.press('Enter');
+    const feedback = page.locator('#feedback');
+    const explanation = await page.evaluate(() => card().c.explanation);
+    assert.equal((await feedback.innerText()).split(explanation).length - 1, 1);
+    assert.equal(await page.locator('#feedback h3').textContent(), '正确答案是 update');
+    await page.getByRole('button', { name: '有帮助', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
+    assert.equal(votes[0].meta.rating, 'like');
+    assert.equal(await page.getByRole('button', { name: '有帮助', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#aiExtra').isVisible(), false);
+    if (process.env.LG_SCREENSHOT && width < 600) await feedback.screenshot({ path: process.env.LG_SCREENSHOT });
+    await page.getByRole('button', { name: '问 AI', exact: true }).click();
+    await page.getByText('补充例句：Send me an update after the meeting.', { exact: false }).waitFor();
+    assert.equal(ai[0].task, 'explain');
+    assert.equal(ai[0].userAnswer, 'updation');
+    assert.equal(await page.locator('#reactionStatus').textContent(), '已收到，谢谢');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    const toolbar = await page.locator('.feedback-tools').boundingBox();
+    assert.ok(toolbar.height <= 48, 'secondary controls share one row');
+    assert.ok(await page.getByRole('button', { name: '没帮助', exact: true }).isVisible());
+
+    await answer.fill('report');
+    assert.equal(await blank.textContent(), '?');
+    await answer.press('Enter');
+    assert.equal(await blank.textContent(), 'report');
+    assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
+    assert.equal(await page.evaluate(() => state.studyRecords['deck:en-b1:en-update'].lastResult), 'retried');
+    const like = page.getByRole('button', { name: '有帮助', exact: true });
+    await like.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
+    assert.equal(votes.length, 2, 'Enter on the vote button does not advance the question');
+    assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
+    const favicon = await page.locator('link[rel="icon"]').first().getAttribute('href');
+    assert.equal((await page.request.get(new URL(favicon, url).href)).status(), 200);
+    await page.goto(new URL('admin.html', url).href);
+    assert.equal(await page.locator('link[rel="icon"]').first().getAttribute('href'), favicon);
+    assert.deepEqual(browserErrors, []);
+    console.log(`PASS practice feedback at ${width}px`);
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.LG_CHROME_PATH });
+    await verify(browser, url, 320);
+    await verify(browser, url, 1280);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
