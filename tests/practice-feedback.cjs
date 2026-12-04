@@ -23,6 +23,8 @@ async function verify(browser, url, width) {
   const browserErrors = [];
   const votes = [];
   const ai = [];
+  let smartFailure = 'model_timeout';
+  let smartRequests = 0;
   page.on('pageerror', error => browserErrors.push(error.message));
   const { isolatePage } = await import('../ci/browser-fixtures.mjs');
   await isolatePage(page);
@@ -32,7 +34,13 @@ async function verify(browser, url, width) {
     return route.fulfill({ json: { ok: true } });
   });
   await page.route('**/api/pickup', route => {
-    ai.push(route.request().postDataJSON());
+    const payload=route.request().postDataJSON();
+    if(payload.task==='recommend'){
+      smartRequests++;
+      if(smartFailure)return route.fulfill({status:smartFailure==='model_timeout'?504:503,json:{error:smartFailure}});
+      return route.fulfill({json:{content:JSON.stringify(['follow up','check in','move forward','touch base','keep track'].map(target=>({target,lang:'en',meaning:'沟通协作',example:`We should ${target} after the meeting.`,level:'B1',reason:'协作高频'})))}});
+    }
+    ai.push(payload);
     return route.fulfill({ json: { content: '补充例句：Send me an update after the meeting.' } });
   });
 
@@ -134,6 +142,29 @@ async function verify(browser, url, width) {
     await page.locator('#deckDetailStart').click();
     await page.locator('#choiceOptions').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => card().ref.deckId), 'en-context');
+    await page.evaluate(()=>go('smart'));
+    await page.locator('#smartGoal').fill('汇报项目进展');
+    const pickedBefore=await page.evaluate(()=>state.picked.length);
+    for(const [code,message] of [['model_timeout','响应超时'],['model_busy','服务繁忙'],['invalid_model_output','内容不完整']]){
+      smartFailure=code;
+      await page.locator('#smartRecommendBtn').click();
+      await page.locator('#smartFailureMessage').waitFor({state:'visible'});
+      assert.ok((await page.locator('#smartFailureMessage').innerText()).includes(message));
+      if(process.env.LG_SMART_SCREENSHOT&&width===320&&code==='model_timeout')await page.screenshot({path:process.env.LG_SMART_SCREENSHOT,fullPage:true});
+      assert.equal(await page.locator('#smartGoal').inputValue(),'汇报项目进展');
+      assert.equal(await page.locator('#smartRecommendBtn').isDisabled(),false);
+      assert.equal(await page.evaluate(()=>state.picked.length),pickedBefore);
+    }
+    smartFailure=null;
+    await page.locator('#retrySmartBtn').click();
+    await page.locator('#smartCandidates .candidate').first().waitFor();
+    assert.equal(await page.locator('#smartCandidates .candidate').count(),5);
+    assert.equal(smartRequests,4);
+    await page.locator('#smartCandidates [data-add-all]').click();
+    assert.equal(await page.evaluate(()=>state.picked.length),pickedBefore+5);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pickup-mvp-state')).picked.length),pickedBefore+5);
+    assert.equal(await page.evaluate(()=>{state.dailyActivity={};return dueRefs().filter(ref=>ref.type==='picked').length}),5);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     const favicon = await page.locator('link[rel="icon"]').first().getAttribute('href');
     assert.equal((await page.request.get(new URL(favicon, url).href)).status(), 200);
     await page.goto(new URL('admin.html', url).href);
