@@ -76,7 +76,7 @@ async function verify(browser, url, width) {
     const feedback = page.locator('#feedback');
     const explanation = await page.evaluate(() => card().c.explanation);
     assert.equal((await feedback.innerText()).split(explanation).length - 1, 1);
-    assert.equal(await page.locator('#feedback h3').textContent(), '正确答案是 update');
+    assert.equal(await page.locator('#feedback h3').textContent(), '本题目标是 update');
     assert.equal(await page.getByRole('button', { name: '有帮助', exact: true }).isVisible(), false);
     await page.locator('.feedback-rating summary').click();
     await page.getByRole('button', { name: '有帮助', exact: true }).click();

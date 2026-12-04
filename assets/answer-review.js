@@ -16,7 +16,7 @@
   function report(){
    if(submitted)return;
    actions.replaceChildren();
-   const note=document.createElement('textarea');note.setAttribute('aria-label','补充说明（选填）');note.placeholder='补充说明（选填）';box.append(note);
+   const note=document.createElement('textarea');note.setAttribute('aria-label','补充说明（选填）');note.placeholder='补充说明（选填）';actions.before(note);
    const send=add('提交异议',async()=>{
     if(note.value.length>400){status.textContent='补充说明最多400字，请调整后再提交。';return}
     send.disabled=true;status.textContent='正在提交…';
@@ -33,7 +33,7 @@
    if(!VERDICTS[parsed.verdict]||typeof parsed.reason!=='string'||!parsed.reason.trim()||parsed.reason.length>400)throw Error('invalid_review');
    review=parsed;status.textContent=`AI复核建议：${VERDICTS[review.verdict]}。${review.reason}`;
    if(review.verdict==='both_acceptable'){
-    const question=document.createElement('p');question.textContent='按可接受表达记录，只调整你的练习。异议将提交核对，还练原用法吗？';box.append(question);
+    const question=document.createElement('p');question.textContent='本次按可接受表达记录。异议将提交核对，还练原用法吗？';actions.before(question);
     const accept=async keep=>{
      if(!alive()||confirmed)return;
      confirmed=true;learnerChoice=keep?'keep':'pause';actions.replaceChildren();confirm(keep);
