@@ -190,7 +190,7 @@
     }
   }
 
-  function createReviewEvent({ cardKey, result, firstTry, previousInterval = 0, scheduledInterval = 0, due = '', source = 'deck', sessionId = '' } = {}, now = new Date()) {
+  function createReviewEvent({ cardKey, result, firstTry, previousInterval = 0, scheduledInterval = 0, due = '', source = 'deck', sessionId = '', correctionOf = '', judgmentSource = '' } = {}, now = new Date()) {
     return {
       id: eventId('review', now),
       cardKey: String(cardKey || '').slice(0, 160),
@@ -203,6 +203,8 @@
       source: source === 'picked' ? 'picked' : 'deck',
       sessionId: String(sessionId || '').slice(0, 120),
       schemaVersion: 1,
+      ...(correctionOf?{correctionOf:String(correctionOf)}:{}),
+      ...(judgmentSource?{judgmentSource:String(judgmentSource)}:{}),
     }
   }
 
@@ -217,10 +219,13 @@
   }
 
   function summarizeReviewHistory(history = []) {
-    const rows = Array.isArray(history) ? history : []
+    const all = Array.isArray(history) ? history : []
+    const byId = new Map(all.map(item=>[item.id,item]))
+    const corrected = new Set(all.filter(item=>item.correctionOf&&byId.get(item.correctionOf)?.cardKey===item.cardKey&&['acceptable','retried'].includes(item.result)).map(item=>item.correctionOf))
+    const rows = all.filter(item=>!corrected.has(item.id))
     const completed = rows.filter(item => ['target', 'acceptable', 'retried'].includes(item.result))
     const firstTry = completed.filter(item => item.firstTry).length
-    const delayed = completed.filter(item => (Number(item.previousInterval) || 0) > 0)
+    const delayed = completed.filter(item => (Number(item.previousInterval) || 0) > 0 && !['ai_user_confirmed','learner_accepted'].includes(item.judgmentSource))
     const delayedFirstTry = delayed.filter(item => item.firstTry).length
     const completionsByCard = new Map()
     for (const item of completed) {
@@ -234,6 +239,7 @@
       firstTryRate: completed.length ? Math.round(firstTry / completed.length * 100) : 0,
       retried: completed.filter(item => item.result === 'retried').length,
       acceptable: completed.filter(item => item.result === 'acceptable').length,
+      reviewAccepted: completed.filter(item=>['ai_user_confirmed','learner_accepted'].includes(item.judgmentSource)).length,
       wrongAttempts: rows.filter(item => ['wrong', 'empty'].includes(item.result)).length,
       delayedReviews: delayed.length,
       delayedFirstTry,
