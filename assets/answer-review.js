@@ -33,7 +33,7 @@
    if(!VERDICTS[parsed.verdict]||typeof parsed.reason!=='string'||!parsed.reason.trim()||parsed.reason.length>400)throw Error('invalid_review');
    review=parsed;status.textContent=`AI复核建议：${VERDICTS[review.verdict]}。${review.reason}`;
    if(review.verdict==='both_acceptable'){
-    const question=document.createElement('p');question.textContent='按可接受表达记录，只调整你的练习。异议将提交核对，还练原用法吗？';actions.before(question);
+    const question=document.createElement('p');question.textContent='本次按可接受表达记录。异议将提交核对，还练原用法吗？';actions.before(question);
     const accept=async keep=>{
      if(!alive()||confirmed)return;
      confirmed=true;learnerChoice=keep?'keep':'pause';actions.replaceChildren();confirm(keep);
