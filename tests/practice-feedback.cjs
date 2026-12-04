@@ -69,6 +69,8 @@ async function verify(browser, url, width) {
     const explanation = await page.evaluate(() => card().c.explanation);
     assert.equal((await feedback.innerText()).split(explanation).length - 1, 1);
     assert.equal(await page.locator('#feedback h3').textContent(), '正确答案是 update');
+    assert.equal(await page.getByRole('button', { name: '有帮助', exact: true }).isVisible(), false);
+    await page.locator('.feedback-rating summary').click();
     await page.getByRole('button', { name: '有帮助', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
     assert.equal(votes[0].meta.rating, 'like');
@@ -91,11 +93,47 @@ async function verify(browser, url, width) {
     assert.equal(await blank.textContent(), 'report');
     assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
     assert.equal(await page.evaluate(() => state.studyRecords['deck:en-b1:en-update'].lastResult), 'retried');
+    await page.locator('.feedback-rating summary').click();
     const like = page.getByRole('button', { name: '有帮助', exact: true });
     await like.press('Enter');
     await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
     assert.equal(votes.length, 2, 'Enter on the vote button does not advance the question');
     assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
+    // Word boundaries are represented without exposing the target while typing a retry.
+    await page.evaluate(() => {
+      const c=DECKS['en-b1'].cards.find(c=>c.target.split(/\s+/).length>1);
+      beginQueue([{type:'deck',deckId:'en-b1',id:c.id}],{route:'book',deckId:'en-b1'}); go('study');
+    });
+    const phrase=await page.evaluate(()=>card().c.target);
+    const slots=page.locator('#cloze .blank');
+    assert.equal(await slots.count(), phrase.split(/\s+/).length);
+    assert.equal((await slots.allTextContents()).join('').trim(), '');
+    await answer.fill('wrong-answer'); await answer.press('Enter');
+    assert.equal((await slots.allTextContents()).join(' '), phrase);
+    await answer.fill(phrase.slice(0,1));
+    assert.equal((await slots.allTextContents()).join('').trim(), '');
+    await answer.fill(phrase); await answer.press('Enter');
+    const completedKey=await page.evaluate(()=>card().key);
+    await page.locator('#nextBtn').click();
+    await page.locator('#continueBookBtn').click();
+    assert.ok(await answer.isVisible());
+    assert.ok(!(await page.evaluate(()=>studyQueue.map(refKey))).includes(completedKey));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    assert.equal(await page.evaluate(()=>{const el=document.createElement('div');el.innerHTML=clozeMarkup('A ___ test','?',"follow-up");return el.querySelectorAll('.blank').length}),1);
+    assert.equal(await page.evaluate(()=>{const el=document.createElement('div');el.innerHTML=clozeMarkup('A ___ test','<img src=x onerror=alert(1)>');return el.querySelectorAll('img').length}),0);
+    // Every catalog book must open a preview, including corpus books without previewSeeds.
+    const ids = await page.evaluate(() => Object.keys(DECKS));
+    for (const id of ids) {
+      await page.evaluate(id => { currentScope='system'; currentFilter=DECKS[id].lang; go('library'); }, id);
+      await page.locator(`[data-library-deck="${id}"]`).click();
+      assert.equal(await page.locator('#deckDetailModal').isVisible(), true, `${id} preview opens`);
+      assert.ok(await page.locator('#deckSamples span').count(), `${id} preview contains real examples`);
+      await page.evaluate(() => closeDeckDetail());
+    }
+    await page.evaluate(() => openDeckDetail('en-context'));
+    await page.locator('#deckDetailStart').click();
+    await page.locator('#choiceOptions').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => card().ref.deckId), 'en-context');
     const favicon = await page.locator('link[rel="icon"]').first().getAttribute('href');
     assert.equal((await page.request.get(new URL(favicon, url).href)).status(), 200);
     await page.goto(new URL('admin.html', url).href);

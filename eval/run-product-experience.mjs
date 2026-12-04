@@ -63,7 +63,7 @@ const staticChecks = [
   ['拾取后可选全部制卡或立即练习', html.includes('data-add-all') && html.includes('data-add-practice') && html.includes('startPickedPractice')],
   ['个人拾取以完整练习卡保存', html.includes("cardType:'practice'") && html.includes('cardVersion:2') && html.includes('normalizePickedCard') && html.includes('pickedToCard')],
   ['拾取卡保留原句并校验溯源', html.includes('sourceSentenceFor') && html.includes('requireTrace:true') && html.includes("example.replace(pattern,'$1___')")],
-  ['拾取卡题面转义后再渲染', html.includes('function clozeMarkup') && html.includes('clozeMarkup(c.cloze)') && !html.includes("c.cloze.replace('___'")],
+  ['拾取卡题面转义后再渲染', html.includes('function clozeMarkup') && html.includes("clozeMarkup(c.cloze,'?',c.target)") && !html.includes("c.cloze.replace('___'")],
   ['学习记录与到期日', html.includes('studyRecords') && html.includes('lastReviewed')],
   ['学习数据导出', html.includes('id="exportBtn"') && html.includes('lingograb-learning-data.json')],
   ['词书数量口径', html.includes('张语料练习') && html.includes('张人工整理') && !html.includes('${d.size.toLocaleString(\'en-US\')} WORDS')],
@@ -82,7 +82,7 @@ const staticChecks = [
   ['语言资产按三条内容路线统计', html.includes("['基础词库',") && html.includes("['智能精选',") && html.includes("['个人拾取',")],
   ['材料或目标变化后会取消旧 AI 响应', html.includes('pickupRequestController') && html.includes('smartRequestController') && html.includes('invalidatePickupRequest') && html.includes('invalidateSmartRequest')],
   ['智能精选场景暴露明确选中状态', html.includes('data-smart-scene="work" aria-pressed="true"') && html.includes("item.setAttribute('aria-pressed',String(selected))")],
-  ['点赞点踩和 AI 共用轻量工具区', html.includes('class="feedback-tools"') && !html.includes('<summary>反馈这段解释</summary>')],
+  ['问 AI 常驻突出，题卡评价按需展开', html.includes('class="btn dark ai-explain"') && html.includes('class="feedback-rating"') && !html.includes('<summary>反馈这段解释</summary>')],
 ]
 for (const [name, pass] of staticChecks) check('产品闭环', name, pass, pass ? '存在对应实现' : '缺少实现')
 
@@ -216,6 +216,7 @@ try {
   check('浏览器旅程', '学习页不暴露系统分层', !/语义相似分析|词书缓存|实时 AI|本地判断/.test(retryFeedback), retryFeedback)
   const lexiconExplanation = await retryPage.evaluate(() => card().c.explanation)
   check('浏览器旅程', '词卡解析只展示一遍，AI 结果按需出现', retryFeedback.split(lexiconExplanation).length === 2 && !(await retryPage.locator('#aiExtra').isVisible()) && await retryPage.locator('.feedback-tools #aiExplainBtn').isVisible(), retryFeedback)
+  await retryPage.locator('.feedback-rating summary').click()
   await retryPage.locator('[data-reaction="like"]').click()
   await retryPage.locator('#reactionStatus').waitFor({ state: 'visible' })
   await retryPage.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢')
