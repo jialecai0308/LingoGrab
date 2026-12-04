@@ -212,7 +212,7 @@ try {
   await retryPage.locator('#checkBtn').click()
   const retryFeedback = await retryPage.locator('#feedback').innerText()
   check('浏览器旅程', '真正错误必须重输', !(await retryPage.locator('#nextBtn').count()) && (await retryPage.locator('#checkBtn').innerText()) === '提交答案', await retryPage.locator('#feedback h3').innerText())
-  check('浏览器旅程', '错误反馈先给答案和动作', (await retryPage.locator('#feedback h3').innerText()) === '正确答案是 clarify' && retryFeedback.includes('再试一次。'), retryFeedback)
+  check('浏览器旅程', '错误反馈先给目标和重试动作', (await retryPage.locator('#feedback h3').innerText()) === '本题目标是 clarify' && retryFeedback.includes('再试一次。'), retryFeedback)
   check('浏览器旅程', '学习页不暴露系统分层', !/语义相似分析|词书缓存|实时 AI|本地判断/.test(retryFeedback), retryFeedback)
   const lexiconExplanation = await retryPage.evaluate(() => card().c.explanation)
   check('浏览器旅程', '词卡解析只展示一遍，AI 结果按需出现', retryFeedback.split(lexiconExplanation).length === 2 && !(await retryPage.locator('#aiExtra').isVisible()) && await retryPage.locator('.feedback-tools #aiExplainBtn').isVisible(), retryFeedback)
