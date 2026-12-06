@@ -46,12 +46,9 @@ async function verify(browser, url, width) {
 
   try {
     assert.equal((await page.goto(url)).status(), 200);
-    const choice = page.locator('#choiceOptions');
-    await choice.waitFor({ state: 'visible' });
     const target = await page.evaluate(() => card().c.target);
-    await choice.locator('button').filter({ hasNotText: new RegExp('^' + target + '$') }).first().click();
     const answer = page.locator('#answer');
-    const blank = page.locator('#cloze .blank');
+    const blank = page.locator('#cloze .blank');await answer.fill('zzzz');await page.locator('#checkBtn').click();
     assert.equal(await blank.textContent(), target, 'a wrong choice reveals the word');
     await answer.fill(target.slice(0, 1));
     assert.equal(await blank.textContent(), '?', 'the first retry character clears the answer in the sentence');
@@ -77,23 +74,16 @@ async function verify(browser, url, width) {
     const explanation = await page.evaluate(() => card().c.explanation);
     assert.equal((await feedback.innerText()).split(explanation).length - 1, 1);
     assert.equal(await page.locator('#feedback h3').textContent(), '本题目标是 update');
-    assert.equal(await page.getByRole('button', { name: '有帮助', exact: true }).isVisible(), false);
-    await page.locator('.feedback-rating summary').click();
-    await page.getByRole('button', { name: '有帮助', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
-    assert.equal(votes[0].meta.rating, 'like');
-    assert.equal(await page.getByRole('button', { name: '有帮助', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#feedback [data-reaction]').count(),0);
     assert.equal(await page.locator('#aiExtra').isVisible(), false);
     if (process.env.LG_SCREENSHOT && width < 600) await feedback.screenshot({ path: process.env.LG_SCREENSHOT });
     await page.getByRole('button', { name: '问 AI', exact: true }).click();
     await page.getByText('补充例句：Send me an update after the meeting.', { exact: false }).waitFor();
     assert.equal(ai[0].task, 'explain');
     assert.equal(ai[0].userAnswer, 'updation');
-    assert.equal(await page.locator('#reactionStatus').textContent(), '已收到，谢谢');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     const toolbar = await page.locator('.feedback-tools').boundingBox();
     assert.ok(toolbar.height <= 48, 'secondary controls share one row');
-    assert.ok(await page.getByRole('button', { name: '没帮助', exact: true }).isVisible());
 
     await answer.fill('report');
     assert.equal(await blank.textContent(), '?');
@@ -101,12 +91,7 @@ async function verify(browser, url, width) {
     assert.equal(await blank.textContent(), 'report');
     assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
     assert.equal(await page.evaluate(() => state.studyRecords['deck:en-b1:en-update'].lastResult), 'retried');
-    await page.locator('.feedback-rating summary').click();
-    const like = page.getByRole('button', { name: '有帮助', exact: true });
-    await like.press('Enter');
-    await page.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢');
-    assert.equal(votes.length, 2, 'Enter on the vote button does not advance the question');
-    assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
+    assert.equal(await page.locator('#feedback [data-reaction]').count(),0);
     // Word boundaries are represented without exposing the target while typing a retry.
     await page.evaluate(() => {
       const c=DECKS['en-b1'].cards.find(c=>c.target.split(/\s+/).length>1);
@@ -140,19 +125,19 @@ async function verify(browser, url, width) {
     }
     await page.evaluate(() => openDeckDetail('en-context'));
     await page.locator('#deckDetailStart').click();
-    await page.locator('#choiceOptions').waitFor({ state: 'visible' });
+    await page.locator('#answer').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => card().ref.deckId), 'en-context');
     await page.evaluate(()=>go('smart'));
-    await page.locator('#smartGoal').fill('汇报项目进展');
+    await page.locator('#importText').fill('汇报项目进展');
     const pickedBefore=await page.evaluate(()=>state.picked.length);
-    for(const [code,message] of [['model_timeout','响应超时'],['model_busy','服务繁忙'],['invalid_model_output','内容不完整']]){
+    for(const [code,message] of [['model_timeout','响应超时'],['model_busy','暂时繁忙'],['invalid_model_output','内容不完整']]){
       smartFailure=code;
-      await page.locator('#smartRecommendBtn').click();
+      await page.locator('#aiAnalyseBtn').click();
       await page.locator('#smartFailureMessage').waitFor({state:'visible'});
       assert.ok((await page.locator('#smartFailureMessage').innerText()).includes(message));
       if(process.env.LG_SMART_SCREENSHOT&&width===320&&code==='model_timeout')await page.screenshot({path:process.env.LG_SMART_SCREENSHOT,fullPage:true});
-      assert.equal(await page.locator('#smartGoal').inputValue(),'汇报项目进展');
-      assert.equal(await page.locator('#smartRecommendBtn').isDisabled(),false);
+      assert.equal(await page.locator('#importText').inputValue(),'汇报项目进展');
+      assert.equal(await page.locator('#aiAnalyseBtn').isDisabled(),false);
       assert.equal(await page.evaluate(()=>state.picked.length),pickedBefore);
     }
     smartFailure=null;
