@@ -34,7 +34,7 @@
    try{
     const response=await ask({task:'review_answer',language:current.d.lang,userAnswer:value,card:{cloze:current.c.cloze,target:current.c.target,translation:current.c.translation||''}});
     if(!alive())return;const parsed=JSON.parse(response.content);if(!VERDICTS[parsed.verdict]||typeof parsed.reason!=='string'||!parsed.reason.trim()||parsed.reason.length>400)throw Error('invalid_review');
-    review=parsed;box.dataset.phase='reviewed';status.textContent=`${VERDICTS[review.verdict]}。${review.reason}`;
+    review=parsed;box.dataset.phase='reviewed';status.textContent=`AI 认为：${review.reason}`;
     if(review.verdict==='both_acceptable'){
      const label=document.createElement('label');label.className='review-keep';const keep=document.createElement('input');keep.type='checkbox';keep.checked=true;label.append(keep,document.createTextNode('以后还练原表达'));actions.append(label);add('本次算对',()=>accept(keep.checked),true);
     }else{add('反馈这道题',report,true);if(skip)add('跳过',skip)}
