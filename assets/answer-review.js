@@ -23,7 +23,7 @@
     if(note.value.length>400){status.textContent='补充内容最多400字';return}
     send.disabled=true;status.textContent='正在发送…';const result=await saveAppeal(note.value);if(!alive())return;
     if(result.ok){submitted=true;box.dataset.feedback='submitted';status.textContent='反馈已发送';note.remove();actions.replaceChildren();add('继续作答',close,true);if(skip)add('跳过',skip)}else{status.textContent='没能发送，请重试';send.disabled=false}
-   },true);add('取消',close);
+   },true);add('取消',close);note.focus({preventScroll:true});note.scrollIntoView({block:'center',behavior:'instant'});
   }
   async function accept(keep){
    if(!alive()||confirmed)return;confirmed=true;learnerChoice=keep?'keep':'pause';actions.replaceChildren();box.querySelector('.review-keep')?.remove();box.dataset.phase='accepted';confirm(keep);status.textContent='正在反馈…';
