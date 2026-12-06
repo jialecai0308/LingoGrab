@@ -176,7 +176,7 @@ function renderFeedback(){
     const subject=impact
       ?`<span class="feedback-impact" data-impact="${esc(meta.impact)}">${esc(impact)}</span>`
       :esc(meta.cardId||'—');
-    return `<tr><td>${esc(new Date(item.createdAt).toLocaleString('zh-CN'))}</td><td><span class="tag">${esc(type)}</span></td><td><div class="feedback-text">${esc(item.content)}</div>${meta.subject==='ai_explanation'?`<small>模型：${esc(meta.model||'未记录')} · ${esc(meta.task||'')} · 接口：${esc(meta.apiVersion||'未记录')} · 题卡：${esc(meta.contentVersion||'未记录')}</small>`:''}${meta.category==='answer_appeal'?appealEditor(item):''}${contact}</td><td>${esc(FEEDBACK_AREAS.get(area)||area||'—')}</td><td>${subject}</td></tr>`;
+    return `<tr><td>${esc(new Date(item.createdAt).toLocaleString('zh-CN'))}</td><td><span class="tag">${esc(type)}</span></td><td><div class="feedback-text">${esc(item.content)}</div>${meta.subject==='ai_explanation'?`<small>模型：${esc(meta.model||'未记录')} · ${esc(meta.task||'')} · 接口：${esc(meta.apiVersion||'未记录')} · 题卡：${esc(meta.contentVersion||'未记录')}</small><details><summary>查看这次讲解</summary><p class="feedback-text">${esc(meta.explanationText||'旧记录未保存讲解')}</p>${meta.explanationPreviewOnly?'<small>长回复仅保存前500字符，此处为预览。</small>':''}</details>`:''}${meta.category==='answer_appeal'?appealEditor(item):''}${contact}</td><td>${esc(FEEDBACK_AREAS.get(area)||area||'—')}</td><td>${subject}</td></tr>`;
   }).join('');
   $('#feedback').innerHTML=content||'<tr><td colspan="5" class="empty">没有符合条件的反馈</td></tr>';
   $('#feedback').querySelectorAll('[data-review-action]').forEach(button=>button.onclick=()=>reviewAction(button));
