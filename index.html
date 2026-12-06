@@ -751,7 +751,7 @@
         if(!ok)input.style.display='block';
       }
       save();
-      const feedback=$('#feedback');
+      const feedback=$('#feedback'),visibleGrammar=c.grammar.filter(tag=>!['个人拾取','智能精选','词库推荐','语料练习','双语例句','输入填空'].includes(tag));
       const headline=!ok?(mistakeKind==='typo'?`正确答案是 ${esc(c.target)}`:`本题目标是 ${esc(c.target)}`):acceptable?`也可以这样说：${esc(value)}`:passedAfterRetry?'这次答对了':'答对了';
       feedback.className='feedback show '+(ok?'good':'bad');
       feedback.innerHTML=`<div class="feedback-top">
@@ -766,7 +766,7 @@
       <p class="answer-explanation">${esc(c.explanation)}</p>
       <details class="content-origin"><summary>来源</summary><span data-version="${esc(c.contentVersion)}">${c.reviewStatus==='approved'?'已复核':c.reviewStatus==='auto_filtered'?'公开语料，经自动筛选':c.reviewStatus==='curated'?'整理题卡':'个人题卡'}</span>${(c.sourceIds||[]).map(id=>`<a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(id)}" target="_blank" rel="noopener">Tatoeba #${esc(id)}（贡献者与原句）</a>`).join(' · ')}${c.sourceIds?.length?' · CC BY 2.0 FR':''}</details>
       ${!ok&&value?'<button type="button" class="feedback-tool appeal-answer" id="reviewAnswerBtn">这个表达也可以？</button><div id="answerReviewBox" class="answer-review" hidden></div>':''}
-      ${c.grammar.length?`<div class="grammar-tags">${c.grammar.map(tag=>`<span>${esc(tag)}</span>`).join('')}</div>`:''}
+      ${visibleGrammar.length?`<div class="grammar-tags">${visibleGrammar.map(tag=>`<span>${esc(tag)}</span>`).join('')}</div>`:''}
       <p class="reaction-status" id="reactionStatus" role="status"></p>
       <div class="ai-extra" id="aiExtra" role="status" hidden></div>
       ${ok?`<div class="feedback-actions"><button class="btn dark" id="nextBtn">${roundRoute==='trial'?'设置学习偏好':'下一词 →'}</button></div>`:''}`;
