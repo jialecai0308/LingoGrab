@@ -46,7 +46,7 @@ check('延迟回忆指标', '无隔日样本时返回空值而非 0%', emptySumm
 
 const html = await fs.readFile(path.join(root, 'index.html'), 'utf8')
 check('静态实现', '今天页包含 7 天复习日历', html.includes('id="reviewForecast"') && html.includes('未来 7 天复习'), 'reviewForecast')
-check('静态实现', '学习记录包含延迟回忆指标', html.includes('id="evidenceDelayedRecall"') && html.includes('样本不足时显示“—”'), 'evidenceDelayedRecall')
+check('静态实现', '学习记录包含延迟回忆指标', html.includes('id="evidenceDelayedRecall"') && html.includes("evidence.delayedRecallRate===null?'—'"), 'evidenceDelayedRecall')
 check('静态实现', '完成页用白话区分旧题复习', html.includes('<span>旧题复习</span>') && html.includes('<span>隔天仍记得</span>') && html.includes('scheduledReviews'), '旧题复习 + 隔天仍记得')
 
 function contentType(file) {

@@ -218,14 +218,19 @@
       .slice(-Math.max(1, Number(limit) || 1))
   }
 
-  function summarizeReviewHistory(history = []) {
+  function reviewHistoryRows(history = []) {
     const all = Array.isArray(history) ? history : []
     const byId = new Map(all.map(item=>[item.id,item]))
     const corrected = new Set(all.filter(item=>item.correctionOf&&byId.get(item.correctionOf)?.cardKey===item.cardKey&&['acceptable','retried'].includes(item.result)).map(item=>item.correctionOf))
     const rows = all.filter(item=>!corrected.has(item.id))
     const completed = rows.filter(item => ['target', 'acceptable', 'retried'].includes(item.result))
-    const firstTry = completed.filter(item => item.firstTry).length
     const delayed = completed.filter(item => (Number(item.previousInterval) || 0) > 0 && !['ai_user_confirmed','learner_accepted'].includes(item.judgmentSource))
+    return { rows, completed, delayed }
+  }
+
+  function summarizeReviewHistory(history = []) {
+    const { rows, completed, delayed } = reviewHistoryRows(history)
+    const firstTry = completed.filter(item => item.firstTry).length
     const delayedFirstTry = delayed.filter(item => item.firstTry).length
     const completionsByCard = new Map()
     for (const item of completed) {
@@ -284,6 +289,7 @@
     createReviewEvent,
     appendCappedUnique,
     summarizeReviewHistory,
+    reviewHistoryRows,
     upcomingReviewSchedule,
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window)

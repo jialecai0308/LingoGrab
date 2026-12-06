@@ -13,7 +13,7 @@ export async function verifyFirstEntry(page,check) {
  await page.locator('#answer').fill(target);await page.locator('#checkBtn').click();
  await page.locator('#nextBtn').click();
  check('浏览器旅程','首题后才设置语言与每日目标',await page.locator('#firstLanguage').isVisible()&&await page.locator('#firstDailyGoal').isVisible(),'当前首题体验后的偏好表单');
- await page.locator('#firstLanguage').selectOption('en');await page.locator('#firstDailyGoal').selectOption('3');
+ await page.locator('#firstLanguage').selectOption('en');await page.locator('#firstDailyGoal').fill('3');
  await page.locator('#firstPreferences button[type=submit]').click();
  check('浏览器旅程','保存偏好回到今天且刷新不重复首题',await page.locator('#today').isVisible(),'首题 → 偏好 → 今天');
  await page.reload({waitUntil:'networkidle'});
