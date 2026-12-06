@@ -16,8 +16,9 @@ export async function verifyFirstEntry(page,check) {
  await page.locator('#firstLanguage').selectOption('en');await page.locator('#firstDailyGoal').fill('3');
  await page.locator('#firstPreferences button[type=submit]').click();
  check('浏览器旅程','保存偏好回到今天且刷新不重复首题',await page.locator('#today').isVisible(),'首题 → 偏好 → 今天');
+ const startsBeforeReload=await page.evaluate(()=>state.eventLog.filter(x=>x.name==='study_start').length);
  await page.reload({waitUntil:'networkidle'});
- check('浏览器旅程','刷新保留偏好并直接进入学习',await page.locator('#study').isVisible()&&await page.evaluate(()=>state.settings.dailyGoal===3&&roundRoute!=='trial'&&!state.eventLog.some(x=>x.name==='study_start')),'回访直接读卡，未作答不算主动开练');
+ check('浏览器旅程','刷新保留偏好并直接进入学习',await page.locator('#study').isVisible()&&await page.evaluate(n=>state.settings.dailyGoal===3&&roundRoute!=='trial'&&state.eventLog.filter(x=>x.name==='study_start').length===n,startsBeforeReload),'回访直接读卡，未作答不算主动开练');
 }
 
 export async function isolatePage(page) {
