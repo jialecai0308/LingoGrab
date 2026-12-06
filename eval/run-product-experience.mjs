@@ -82,7 +82,7 @@ const staticChecks = [
   ['语言资产按三条内容路线统计', html.includes("['基础词库',") && html.includes("['智能精选',") && html.includes("['个人拾取',")],
   ['材料或目标变化后会取消旧 AI 响应', html.includes('pickupRequestController') && html.includes('smartRequestController') && html.includes('invalidatePickupRequest') && html.includes('invalidateSmartRequest')],
   ['智能精选场景暴露明确选中状态', html.includes('data-smart-scene="work" aria-pressed="true"') && html.includes("item.setAttribute('aria-pressed',String(selected))")],
-  ['问AI突出且只评价实际模型讲解', html.includes('class="btn dark ai-explain"') && html.includes("subject:'ai_explanation'") && html.includes('评价讲解') && !html.includes('<details class="feedback-rating">')],
+  ['问AI突出且只评价实际模型讲解', html.includes('class="btn dark ai-explain"') && html.includes("subject:'ai_explanation'") && html.includes("feedback.setAttribute('aria-label','讲解反馈')") && !html.includes('feedback-rating-options')],
 ]
 for (const [name, pass] of staticChecks) check('产品闭环', name, pass, pass ? '存在对应实现' : '缺少实现')
 

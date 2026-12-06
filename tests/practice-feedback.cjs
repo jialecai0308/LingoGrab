@@ -51,7 +51,7 @@ async function verify(browser, url, width) {
     const blank = page.locator('#cloze .blank');await answer.fill('zzzz');await page.locator('#checkBtn').click();
     assert.equal(await blank.textContent(), target, 'a wrong choice reveals the word');
     await answer.fill(target.slice(0, 1));
-    assert.equal(await blank.textContent(), '?', 'the first retry character clears the answer in the sentence');
+    assert.equal(await blank.textContent(), target.slice(0,1), 'the first retry character replaces the revealed answer with the draft');
     assert.ok(!(await answer.getAttribute('placeholder')).includes(target));
     await answer.fill('');
     assert.equal(await blank.textContent(), '?', 'deleting the draft does not reveal the answer again');
@@ -86,7 +86,7 @@ async function verify(browser, url, width) {
     assert.ok(toolbar.height <= 48, 'secondary controls share one row');
 
     await answer.fill('report');
-    assert.equal(await blank.textContent(), '?');
+    assert.equal(await blank.textContent(), 'report');
     await answer.press('Enter');
     assert.equal(await blank.textContent(), 'report');
     assert.equal(await page.locator('#feedback h3').textContent(), '也可以这样说：report');
@@ -101,10 +101,10 @@ async function verify(browser, url, width) {
     const slots=page.locator('#cloze .blank');
     assert.equal(await slots.count(), phrase.split(/\s+/).length);
     assert.equal((await slots.allTextContents()).join('').trim(), '');
-    await answer.fill('wrong-answer'); await answer.press('Enter');
+    await answer.fill('wrong-answer'); await answer.press('Enter'); await answer.press('Enter');
     assert.equal((await slots.allTextContents()).join(' '), phrase);
     await answer.fill(phrase.slice(0,1));
-    assert.equal((await slots.allTextContents()).join('').trim(), '');
+    assert.equal((await slots.allTextContents()).join('').trim(), phrase.slice(0,1));
     await answer.fill(phrase); await answer.press('Enter');
     const completedKey=await page.evaluate(()=>card().key);
     await page.locator('#nextBtn').click();
