@@ -120,7 +120,8 @@ async function verify(browser, url, width) {
       await page.evaluate(id => { currentScope='system'; currentFilter=DECKS[id].lang; go('library'); }, id);
       await page.locator(`[data-library-deck="${id}"]`).click();
       assert.equal(await page.locator('#deckDetailModal').isVisible(), true, `${id} preview opens`);
-      assert.ok(await page.locator('#deckSamples span').count(), `${id} preview contains real examples`);
+      await page.locator('#deckWords .deck-word').first().waitFor();
+      assert.ok(await page.locator('#deckWords .deck-word').count(), `${id} preview contains real examples`);
       await page.evaluate(() => closeDeckDetail());
     }
     await page.evaluate(() => openDeckDetail('en-context'));
@@ -128,16 +129,17 @@ async function verify(browser, url, width) {
     await page.locator('#answer').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => card().ref.deckId), 'en-context');
     await page.evaluate(()=>go('smart'));
-    await page.locator('#importText').fill('汇报项目进展');
+    await page.locator('#openRecommendations').click();
+    await page.locator('#smartGoal').fill('汇报项目进展');
     const pickedBefore=await page.evaluate(()=>state.picked.length);
     for(const [code,message] of [['model_timeout','响应超时'],['model_busy','暂时繁忙'],['invalid_model_output','内容不完整']]){
       smartFailure=code;
-      await page.locator('#aiAnalyseBtn').click();
+      await page.locator('#smartRecommendBtn').click();
       await page.locator('#smartFailureMessage').waitFor({state:'visible'});
       assert.ok((await page.locator('#smartFailureMessage').innerText()).includes(message));
       if(process.env.LG_SMART_SCREENSHOT&&width===320&&code==='model_timeout')await page.screenshot({path:process.env.LG_SMART_SCREENSHOT,fullPage:true});
-      assert.equal(await page.locator('#importText').inputValue(),'汇报项目进展');
-      assert.equal(await page.locator('#aiAnalyseBtn').isDisabled(),false);
+      assert.equal(await page.locator('#smartGoal').inputValue(),'汇报项目进展');
+      assert.equal(await page.locator('#smartRecommendBtn').isDisabled(),false);
       assert.equal(await page.evaluate(()=>state.picked.length),pickedBefore);
     }
     smartFailure=null;
