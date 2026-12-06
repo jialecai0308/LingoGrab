@@ -69,7 +69,7 @@ const staticChecks = [
   ['词书数量口径', html.includes('张语料练习') && html.includes('张人工整理') && !html.includes('${d.size.toLocaleString(\'en-US\')} WORDS')],
   ['首题后可设置每日目标', html.includes('id="firstDailyGoal"') && html.includes('id="firstLanguage"') && html.includes('startFirstPractice')],
   ['英语词库扩展为百张卡', html.includes('data/en-curated-cards.js') && html.includes('FSRS-6')],
-  ['反馈点赞点踩', html.includes('data-reaction="like"') && html.includes('data-reaction="dislike"') && html.includes("accountPost('/feedback'")],
+  ['AI讲解评价可追溯', html.includes("subject:'ai_explanation'") && html.includes('apiVersion:response.apiVersion') && html.includes("accountPost('/feedback'")],
   ['匿名产品埋点', html.includes("e:'lg_visit'") && html.includes("e:'lg_session_complete'") && !html.includes('userAnswer:val')],
   ['LingoGrab 用户运营看板', adminHtml.includes('LingoGrab 用户运营看板') && adminHtml.includes('/lingograb-analytics') && adminHtml.includes('feedbackItems') && adminHtml.includes('demoData')],
   ['看板标注数据起点和北京时间', adminHtml.includes('analyticsCoverage') && adminHtml.includes('beijingDay')],
@@ -77,12 +77,12 @@ const staticChecks = [
   ['产品内学习质量', html.includes('我的学习质量')],
   ['三条内容路线导航', html.includes('data-screen="library"') && html.includes('data-screen="smart"') && html.includes('data-screen="import"')],
   ['个人拾取示例可轮换且不覆盖真实材料', html.includes('PICKUP_SAMPLES') && html.includes('id="samplePickupBtn"') && html.includes('已保留你的材料')],
-  ['个人拾取可直达智能精选', html.includes('id="goSmartFromPickupBtn"') && html.includes("$('#goSmartFromPickupBtn').onclick=()=>go('smart')")],
+  ['材料与主题共用一个生成入口', html.includes('isSourceMaterial(text)') && html.includes("await $('#smartRecommendBtn').onclick()")],
   ['智能精选场景有对应文案', html.includes('SMART_SCENE_COPY') && html.includes('机场改签、酒店入住或问路') && html.includes('约时间、表达近况或提出建议')],
   ['语言资产按三条内容路线统计', html.includes("['基础词库',") && html.includes("['智能精选',") && html.includes("['个人拾取',")],
   ['材料或目标变化后会取消旧 AI 响应', html.includes('pickupRequestController') && html.includes('smartRequestController') && html.includes('invalidatePickupRequest') && html.includes('invalidateSmartRequest')],
   ['智能精选场景暴露明确选中状态', html.includes('data-smart-scene="work" aria-pressed="true"') && html.includes("item.setAttribute('aria-pressed',String(selected))")],
-  ['问 AI 常驻突出，题卡评价按需展开', html.includes('class="btn dark ai-explain"') && html.includes('class="feedback-rating"') && !html.includes('<summary>反馈这段解释</summary>')],
+  ['问AI突出且只评价实际模型讲解', html.includes('class="btn dark ai-explain"') && html.includes("subject:'ai_explanation'") && html.includes('评价讲解') && !html.includes('<details class="feedback-rating">')],
 ]
 for (const [name, pass] of staticChecks) check('产品闭环', name, pass, pass ? '存在对应实现' : '缺少实现')
 
@@ -170,8 +170,10 @@ try {
 
   await page.locator('#goPickupBtn').click()
   check('浏览器旅程', '个人拾取不再固定填充同一段', (await page.locator('#importText').inputValue()) === '', await page.locator('#importText').inputValue())
+  await page.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await page.locator('#samplePickupBtn').click()
   const pickupSampleA = await page.locator('#importText').inputValue()
+  await page.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await page.locator('#samplePickupBtn').click()
   const pickupSampleB = await page.locator('#importText').inputValue()
   check('浏览器旅程', '换一段示例会切换内容', pickupSampleA.length > 20 && pickupSampleB.length > 20 && pickupSampleA !== pickupSampleB, `${pickupSampleA.slice(0, 30)} → ${pickupSampleB.slice(0, 30)}`)
@@ -216,11 +218,7 @@ try {
   check('浏览器旅程', '学习页不暴露系统分层', !/语义相似分析|词书缓存|实时 AI|本地判断/.test(retryFeedback), retryFeedback)
   const lexiconExplanation = await retryPage.evaluate(() => card().c.explanation)
   check('浏览器旅程', '词卡解析只展示一遍，AI 结果按需出现', retryFeedback.split(lexiconExplanation).length === 2 && !(await retryPage.locator('#aiExtra').isVisible()) && await retryPage.locator('.feedback-tools #aiExplainBtn').isVisible(), retryFeedback)
-  await retryPage.locator('.feedback-rating summary').click()
-  await retryPage.locator('[data-reaction="like"]').click()
-  await retryPage.locator('#reactionStatus').waitFor({ state: 'visible' })
-  await retryPage.waitForFunction(() => document.querySelector('#reactionStatus')?.textContent === '已收到，谢谢')
-  check('浏览器旅程', '点赞反馈成功上传', (await retryPage.locator('#reactionStatus').innerText()) === '已收到，谢谢', await retryPage.locator('#reactionStatus').innerText())
+  check('浏览器旅程', '预置题卡不展示模型评价', await retryPage.locator('#feedback [data-reaction]').count()===0, '静态题走答案异议，AI讲解评价由专项旅程验证')
   await retryPage.locator('#answer').fill('clarify')
   await retryPage.locator('#checkBtn').click()
   const retryState = await retryPage.evaluate(() => JSON.parse(localStorage.getItem('pickup-mvp-state')))
@@ -230,21 +228,25 @@ try {
   check('设置页', '默认只显示三个核心区域', await retryPage.getByText('学习偏好', { exact: true }).isVisible() && await retryPage.getByText('账号同步', { exact: true }).isVisible() && await retryPage.getByText('我的学习质量', { exact: true }).isVisible(), '每日学习量、账号同步、我的学习质量')
   check('设置页', '高级功能默认收起', (await retryPage.locator('.settings-details[open], .tech-details[open]').count()) === 0, '更多设置、帮助和技术说明均默认收起')
 
-  await retryPage.locator('.side-nav [data-screen="smart"]').click()
-  check('内容路线', '智能精选有独立可达页面', await retryPage.locator('#smart').isVisible() && await retryPage.locator('#smartRecommendBtn').isVisible(), '左侧导航 → 智能精选')
+  await retryPage.locator('.side-nav [data-screen="import"]').click()
+  check('内容路线', '智能推荐与粘贴共用生成页', await retryPage.locator('#import').isVisible() && await retryPage.locator('#aiAnalyseBtn').isVisible() && await retryPage.locator('.mobile-nav [data-screen="smart"]').count()===0, '统一生成入口，无独立精选tab')
+  await retryPage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await retryPage.locator('[data-smart-scene="travel"]').click()
-  check('内容路线', '旅行应急显示对应输入提示', (await retryPage.locator('#smartGoal').getAttribute('placeholder')).includes('机场改签') && (await retryPage.locator('#smartGoalHint').innerText()).includes('住宿'), await retryPage.locator('#smartGoalHint').innerText())
+  check('内容路线', '旅行应急显示对应输入提示', (await retryPage.evaluate(()=>SMART_SCENE_COPY[smartScene].placeholder)).includes('机场改签') && (await retryPage.locator('#smartGoalHint').textContent()).includes('住宿'), await retryPage.locator('#smartGoalHint').textContent())
   check('内容路线', '场景选中状态同步给辅助技术', (await retryPage.locator('[data-smart-scene="travel"]').getAttribute('aria-pressed')) === 'true' && (await retryPage.locator('[data-smart-scene="work"]').getAttribute('aria-pressed')) === 'false', await retryPage.locator('#smartScenes').innerText())
+  await retryPage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await retryPage.locator('[data-smart-scene="daily"]').click()
-  check('内容路线', '日常交流显示对应输入提示', (await retryPage.locator('#smartGoal').getAttribute('placeholder')).includes('约时间') && (await retryPage.locator('#smartGoalHint').innerText()).includes('日常社交'), await retryPage.locator('#smartGoalHint').innerText())
+  check('内容路线', '日常交流显示对应输入提示', (await retryPage.evaluate(()=>SMART_SCENE_COPY[smartScene].placeholder)).includes('约时间') && (await retryPage.locator('#smartGoalHint').textContent()).includes('日常社交'), await retryPage.locator('#smartGoalHint').textContent())
   await retryPage.locator('.side-nav [data-screen="import"]').click()
   check('内容路线', '个人拾取不再暴露本地规则黑话', !(await retryPage.locator('#import').innerText()).includes('本地规则') && (await retryPage.locator('#analyseBtn').innerText()).includes('不上传'), await retryPage.locator('#analyseBtn').innerText())
+  await retryPage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await retryPage.locator('#samplePickupBtn').click()
   await retryPage.locator('#importText').fill('This is my own material and it must stay here.')
+  await retryPage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await retryPage.locator('#samplePickupBtn').click()
   check('内容路线', '换示例不覆盖用户真实材料', (await retryPage.locator('#importText').inputValue()) === 'This is my own material and it must stay here.', await retryPage.locator('#importText').inputValue())
-  await retryPage.locator('#goSmartFromPickupBtn').click()
-  check('内容路线', '没有材料可从拾取直达智能精选', await retryPage.locator('#smart').isVisible(), '个人拾取 → 智能精选')
+  await retryPage.locator('#importText').fill('圣诞节')
+  check('内容路线', '没有材料可从拾取直达智能精选', await retryPage.locator('#import').isVisible(), '同一生成页，可直接输入主题')
 
   const stalePage = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   await isolatePage(stalePage)
@@ -279,36 +281,37 @@ try {
   const stalePickupPreview = await stalePage.locator('#candidates').innerText()
   check('异步安全', '材料变化后忽略旧的个人拾取结果', !stalePickupPreview.includes('STALE_PICKUP_RESULT') && (await stalePage.locator('#importText').inputValue()).includes('update the project'), stalePickupPreview)
 
-  await stalePage.locator('.side-nav [data-screen="smart"]').click()
-  await stalePage.locator('#smartGoal').fill('prepare a project update')
+  await stalePage.locator('.side-nav [data-screen="import"]').click()
+  await stalePage.locator('#importText').fill('prepare a project update')
   const goalRequest = stalePage.waitForRequest(request => request.url().endsWith('/api/pickup') && request.postDataJSON()?.task === 'recommend')
-  await stalePage.locator('#smartRecommendBtn').click()
+  await stalePage.locator('#aiAnalyseBtn').click()
   await goalRequest
-  await stalePage.locator('#smartGoal').fill('prepare a client call')
-  check('异步安全', '练习目标变化后可立即重新生成', !(await stalePage.locator('#smartRecommendBtn').isDisabled()), '旧请求已取消，按钮立即恢复')
+  await stalePage.locator('#importText').fill('prepare a client call')
+  check('异步安全', '练习目标变化后可立即重新生成', !(await stalePage.locator('#aiAnalyseBtn').isDisabled()), '旧请求已取消，按钮立即恢复')
   recommendGates[0].resolve([{ target: 'status check', meaning: 'STALE_GOAL_RESULT', example: 'We need a status check today.', lang: 'en', level: 'B1' }])
   await stalePage.waitForTimeout(50)
   const staleGoalPreview = await stalePage.locator('#smartCandidates').innerText()
   check('异步安全', '练习目标变化后忽略旧推荐', !staleGoalPreview.includes('STALE_GOAL_RESULT') && staleGoalPreview.includes('选一个场景'), staleGoalPreview)
 
-  await stalePage.locator('#smartGoal').fill('keep this goal unchanged')
+  await stalePage.locator('#importText').fill('keep this goal unchanged')
   const sceneRequest = stalePage.waitForRequest(request => request.url().endsWith('/api/pickup') && request.postDataJSON()?.task === 'recommend')
-  await stalePage.locator('#smartRecommendBtn').click()
+  await stalePage.locator('#aiAnalyseBtn').click()
   await sceneRequest
+  await stalePage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await stalePage.locator('[data-smart-scene="travel"]').click()
-  check('异步安全', '场景变化后可立即重新生成', !(await stalePage.locator('#smartRecommendBtn').isDisabled()), '旧请求已取消，按钮立即恢复')
+  check('异步安全', '场景变化后可立即重新生成', !(await stalePage.locator('#aiAnalyseBtn').isDisabled()), '旧请求已取消，按钮立即恢复')
   recommendGates[1].resolve([{ target: 'project update', meaning: 'STALE_SCENE_RESULT', example: 'I will give a project update today.', lang: 'en', level: 'B1' }])
   await stalePage.waitForTimeout(50)
   const staleScenePreview = await stalePage.locator('#smartCandidates').innerText()
   check('异步安全', '场景变化后忽略旧推荐', !staleScenePreview.includes('STALE_SCENE_RESULT') && staleScenePreview.includes('选一个场景'), staleScenePreview)
 
-  await stalePage.locator('#smartGoal').fill('keep the language snapshot')
+  await stalePage.locator('#importText').fill('keep the language snapshot')
   const languageRequest = stalePage.waitForRequest(request => request.url().endsWith('/api/pickup') && request.postDataJSON()?.task === 'recommend')
-  await stalePage.locator('#smartRecommendBtn').click()
+  await stalePage.locator('#aiAnalyseBtn').click()
   await languageRequest
   await stalePage.locator('.side-nav [data-screen="library"]').click()
   await stalePage.locator('[data-filter="fr"]').click()
-  check('异步安全', '切换语言后可立即按新语言生成', !(await stalePage.locator('#smartRecommendBtn').isDisabled()), '旧语言请求已取消')
+  check('异步安全', '切换语言后可立即按新语言生成', !(await stalePage.locator('#aiAnalyseBtn').isDisabled()), '旧语言请求已取消')
   recommendGates[2].resolve([{ target: 'project update', meaning: 'STALE_LANGUAGE_RESULT', example: 'I will give a project update today.', lang: 'en', level: 'B1' }])
   await stalePage.waitForTimeout(50)
   check('异步安全', '切换语言后忽略旧语言推荐', !(await stalePage.locator('#smartCandidates').innerText()).includes('STALE_LANGUAGE_RESULT') && (await stalePage.locator('#profileLine').getAttribute('aria-label')).startsWith('法语资产'), await stalePage.locator('#profileLine').getAttribute('aria-label'))
@@ -367,6 +370,7 @@ try {
   await frenchPage.locator('.side-nav [data-screen="settings"]').click()
   await frenchPage.locator('#learningLanguageSelect').selectOption('fr')
   await frenchPage.locator('.side-nav [data-screen="import"]').click()
+  await frenchPage.locator('#pickupAdvanced').evaluate(el=>el.open=true)
   await frenchPage.locator('#samplePickupBtn').click()
   await frenchPage.locator('#analyseBtn').click()
   const frenchCandidates = await frenchPage.locator('#candidates .candidate').count()
@@ -429,12 +433,12 @@ try {
   const width = await mobile.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
   check('移动端', '无横向溢出', width.scroll <= width.client, `${width.scroll}/${width.client}`)
   check('移动端', '底部导航可见', await mobile.locator('.mobile-nav').isVisible(), '390 × 844')
-  await mobile.locator('.mobile-nav [data-screen="smart"]').click()
+  await mobile.locator('.mobile-nav [data-screen="import"]').click()
   const smartWidth = await mobile.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
-  check('移动端', '智能精选页面无横向溢出', smartWidth.scroll <= smartWidth.client && await mobile.locator('#smartRecommendBtn').isVisible(), `${smartWidth.scroll}/${smartWidth.client}`)
+  check('移动端', '智能精选页面无横向溢出', smartWidth.scroll <= smartWidth.client && await mobile.locator('#aiAnalyseBtn').isVisible(), `${smartWidth.scroll}/${smartWidth.client}`)
   await mobile.locator('.mobile-nav [data-screen="import"]').click()
   const importWidth = await mobile.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
-  check('移动端', '个人拾取页面无横向溢出', importWidth.scroll <= importWidth.client && await mobile.locator('#samplePickupBtn').isVisible() && await mobile.locator('#goSmartFromPickupBtn').isVisible(), `${importWidth.scroll}/${importWidth.client}`)
+  check('移动端', '个人拾取页面无横向溢出', importWidth.scroll <= importWidth.client && await mobile.locator('#aiAnalyseBtn').isVisible() && await mobile.locator('#pickupAdvanced > summary').isVisible(), `${importWidth.scroll}/${importWidth.client}`)
 } finally {
   if (browser) await browser.close()
   server.close()

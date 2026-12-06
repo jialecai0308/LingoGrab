@@ -8,16 +8,16 @@ export async function startFixture(page) {
  });
 }
 export async function verifyFirstEntry(page,check) {
- check('浏览器旅程','新用户直接进入真实首题',await page.locator('#study').isVisible()&&await page.locator('#choiceOptions [data-choice]').count()===4,await page.locator('#studyDeck').innerText());
+ check('浏览器旅程','新用户直接进入真实首题',await page.locator('#study').isVisible()&&await page.locator('#answer').isVisible()&&await page.locator('#choiceOptions [data-choice]').count()===0,await page.locator('#studyDeck').innerText());
  const target=await page.evaluate(()=>card().c.target);
- await page.locator('#choiceOptions').getByRole('button',{name:target,exact:true}).click();
+ await page.locator('#answer').fill(target);await page.locator('#checkBtn').click();
  await page.locator('#nextBtn').click();
  check('浏览器旅程','首题后才设置语言与每日目标',await page.locator('#firstLanguage').isVisible()&&await page.locator('#firstDailyGoal').isVisible(),'当前首题体验后的偏好表单');
  await page.locator('#firstLanguage').selectOption('en');await page.locator('#firstDailyGoal').selectOption('3');
  await page.locator('#firstPreferences button[type=submit]').click();
  check('浏览器旅程','保存偏好回到今天且刷新不重复首题',await page.locator('#today').isVisible(),'首题 → 偏好 → 今天');
  await page.reload({waitUntil:'networkidle'});
- check('浏览器旅程','刷新保留偏好且不重复首题',await page.locator('#today').isVisible()&&await page.evaluate(()=>state.settings.dailyGoal===3),'独立新用户上下文');
+ check('浏览器旅程','刷新保留偏好并直接进入学习',await page.locator('#study').isVisible()&&await page.evaluate(()=>state.settings.dailyGoal===3&&roundRoute!=='trial'&&!state.eventLog.some(x=>x.name==='study_start')),'回访直接读卡，未作答不算主动开练');
 }
 
 export async function isolatePage(page) {

@@ -135,7 +135,7 @@ try {
   await page.locator('[data-screen="settings"]').first().click()
   check('浏览器旅程', '设置页显示真实延迟回忆率', (await page.locator('#evidenceDelayedRecall').innerText()) === '67%', await page.locator('#evidenceDelayedRecall').innerText())
 
-  await page.locator('[data-screen="today"]').first().click()
+  await page.evaluate(()=>go('today'))
   await page.locator('#startTodayBtn').click()
   for(let i=0;i<3;i++){
     const answer=await page.evaluate(()=>card().c.target)
