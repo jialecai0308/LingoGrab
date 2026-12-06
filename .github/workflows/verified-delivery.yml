@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: ci/package-lock.json
       - run: npm ci --prefix ci --ignore-scripts --no-audit --no-fund
       - run: node ci/check-content-release.mjs
+      - run: node minitool/build.mjs
+      - run: node --test minitool/test/*.cjs
       - run: node tests/content-governance.cjs
       - run: node tests/learning-experience.cjs
       - run: node ci/check-routing.mjs
