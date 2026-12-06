@@ -34,6 +34,7 @@ jobs:
       - run: node ci/check-network-isolation.mjs
       - run: node tests/learning-simplify.cjs
       - run: node tests/typing-flow.cjs
+      - run: node tests/telemetry-delivery.cjs
       - run: node tests/answer-review.cjs
       - run: node tests/practice-feedback.cjs
       - run: node eval/run-product-experience.mjs
