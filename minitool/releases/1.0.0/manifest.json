@@ -12,13 +12,27 @@
     },
     {
       "file": "icon.png",
-      "bytes": 11365,
-      "sha256": "2a731a3d346090f4a98d87beab664fc2ee027dde0161767317294da75d0285e5"
+      "bytes": 8631,
+      "sha256": "9e2584fce18f5279b7fa8f73bf6469ebbf995a6a1900e9c6dfe1b3ff29b34169"
     },
     {
       "file": "cover.png",
-      "bytes": 85132,
-      "sha256": "b6b70ae7458b7e9465338f6b6e7fa4b8e73230389cda94dc3b781013934e236f"
+      "bytes": 79587,
+      "sha256": "caa3e70648884a1593b93ff1da924467567ee8ea1345f8a9d5ebdfc5782240a2"
+    },
+    {
+      "file": "icon-source.svg",
+      "bytes": 256,
+      "sha256": "162c5054005c6e51288ea2c6e27d1c38494fd4ffa215d24f3d50ca63a8bf3668"
+    },
+    {
+      "file": "cover.html",
+      "bytes": 2685,
+      "sha256": "5529159fb29d3aa27a26b19398199ac4c69f8902f1cb34597d996a20f71a8ce2"
     }
-  ]
+  ],
+  "artDirection": {
+    "icon": "Existing LingoGrab favicon.svg, exported at 512px, blue L on original pale blue background",
+    "cover": "Editorial cover based on the real healthy practice card, not a full app screenshot"
+  }
 }
