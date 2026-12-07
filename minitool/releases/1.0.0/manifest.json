@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "appName": "LingoGrab",
+  "sourceCommit": "99fb9f4bd72ebd0bb80afcfceeee4d7a2d4cf707",
+  "platformPublished": false,
+  "purpose": "Verified versioned upload assets for Xiaohongshu creator UI; not a platform release.",
+  "files": [
+    {
+      "file": "lingograb-1.0.0.zip",
+      "bytes": 351076,
+      "sha256": "7bddace6a0e52d393a558253a2803c5bce18dcb57143c1f254d817a5a4a033d5"
+    },
+    {
+      "file": "icon.png",
+      "bytes": 11365,
+      "sha256": "2a731a3d346090f4a98d87beab664fc2ee027dde0161767317294da75d0285e5"
+    },
+    {
+      "file": "cover.png",
+      "bytes": 85132,
+      "sha256": "b6b70ae7458b7e9465338f6b6e7fa4b8e73230389cda94dc3b781013934e236f"
+    }
+  ]
+}
