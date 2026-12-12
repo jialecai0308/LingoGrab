@@ -205,6 +205,7 @@
     .book-picker-body select,.book-picker-body textarea{padding:8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
     #bookUse{margin-top:10px}#bookStatus{color:var(--muted);margin:10px 0 0}
   </style>
+<link rel="stylesheet" href="assets/wordlists.css">
 </head>
 <body>
   <header class="topbar">
@@ -233,7 +234,7 @@
         </details>
       </div></section>
       <section class="screen" id="study"><div class="study-wrap"><div class="study-card"><div class="study-head"><b id="studyDeck"></b><div class="study-head-actions"><span id="studyIndex"></span><button type="button" class="star-toggle" id="starCardBtn" aria-label="收藏" aria-pressed="false">☆</button></div></div><div class="study-progress"><i id="studyBar"></i></div><div class="study-body"><div class="translation" id="translation"></div><div class="cloze" id="cloze"></div><input class="answer" id="answer" autocomplete="off" autocapitalize="off" placeholder="输入缺失的词或表达"><button class="btn submit" id="checkBtn">检查答案</button><div class="feedback" id="feedback"></div></div></div></div></section>
-      <section class="screen" id="library"><div class="page"><div class="page-head"><div><h2>词库</h2></div><p id="libraryCount"></p></div><div class="library-tabs" role="tablist" aria-label="词库来源"><button class="scope-tab on" data-scope="system" role="tab">词书</button><button class="scope-tab" data-scope="picked" role="tab">我的卡片</button><button class="scope-tab" data-scope="favorites" role="tab">收藏</button></div><p class="library-note" id="libraryNote"></p><div class="library-controls"><div><div class="language-select-label">我想学</div><div class="library-tools" role="tablist" aria-label="学习语言"><button class="filter" data-filter="en" role="tab">English 英语</button><button class="filter" data-filter="fr" role="tab">Français 法语</button></div></div></div><div class="term-list book-mode" id="termList"></div></div></section>
+      <section class="screen" id="library"><div class="page"><div class="page-head"><div><h2>词库</h2></div><p id="libraryCount"></p></div><div class="library-tabs" role="tablist" aria-label="词库来源"><button class="scope-tab on" data-scope="system" role="tab">词书</button><button class="scope-tab" data-scope="picked" role="tab">我的卡片</button><button class="scope-tab" data-scope="favorites" role="tab">收藏</button></div><p class="library-note" id="libraryNote"></p><div class="library-controls"><div><div class="language-select-label">我想学</div><div class="library-tools" role="tablist" aria-label="学习语言"><button class="filter" data-filter="en" role="tab">English 英语</button><button class="filter" data-filter="fr" role="tab">Français 法语</button></div></div></div><div id="ownShelf" hidden></div><div class="term-list book-mode" id="termList"></div></div></section>
 
       <section class="screen" id="import"><div class="page"><div class="page-head"><div><h2>生成练习卡</h2></div></div>
         <div class="creation-layout"><div class="panel import-box">
@@ -355,6 +356,7 @@
       </div>
     </div>
   </dialog>
+  <script src="assets/wordlists.js"></script>
   <script src="assets/passages.js" defer></script>
   <script src="assets/book-import.js" defer></script>
   <script src="data/en-curated-cards.js"></script>
@@ -871,7 +873,19 @@
     function bindBookCards(){$$('[data-library-deck]').forEach(book=>{book.onclick=()=>openDeckDetail(book.dataset.libraryDeck);book.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDeckDetail(book.dataset.libraryDeck)}}})}
     function startPickedPractice(ids){const refs=[...new Set(ids)].map(id=>({type:'picked',id})).filter(resolveRef);if(!refs.length){toast('请先生成至少一张练习卡');return}const source=state.picked.find(item=>item.id===refs[0].id)?.source;beginQueue(refs,{route:['智能精选','词库推荐'].includes(source)?'smart':'pickup'});trackEvent('pickup_practice_start',{language:state.preferredLang,count:refs.length,source:'picked'});save();go('study');toast(`开始练习 ${refs.length} 张个人卡`)}
     function pickedPracticeIds(items,limit){const today=dateKey(),priority=record=>!record?0:(!record.due||record.due<=today?1:2);return items.slice().sort((a,b)=>{const aRecord=state.studyRecords[`picked:${a.id}`],bRecord=state.studyRecords[`picked:${b.id}`];return priority(aRecord)-priority(bRecord)||String(aRecord?.lastReviewed||'').localeCompare(String(bRecord?.lastReviewed||''))}).slice(0,limit).map(item=>item.id)}
+    var drawOwnShelf=LGWordlists.mount({
+      files:true,lang:()=>currentFilter,visible:()=>currentScope==='system',cards:()=>state.picked,
+      catalog:async(lang)=>{await loadCorpusDeck(DECKS[lang+'-context']).catch(()=>{});return Object.values(DECKS).filter(d=>d.lang===lang).flatMap(d=>d.cards)},
+      save:(title,lang,rows)=>{
+        const previous=state.picked;
+        state.picked=LGWordlists.merge(previous,title,lang,rows,normalizePickedCard);
+        try{save()}catch(error){state.picked=previous;throw error}
+        renderLibrary();
+      },
+      practice:cards=>startPickedPractice(pickedPracticeIds(cards,Math.max(1,Number(state.settings.dailyGoal)||3)))
+    });
     function renderLibrary(){
+      if(drawOwnShelf)drawOwnShelf();
       $$('[data-scope]').forEach(button=>{const selected=button.dataset.scope===currentScope;button.classList.toggle('on',selected);button.setAttribute('aria-selected',String(selected))});
       $$('.filter').forEach(button=>button.classList.toggle('on',button.dataset.filter===currentFilter));
       const list=$('#termList'),languageName=currentFilter==='fr'?'法语':'英语';
@@ -917,7 +931,7 @@
     function parseJSONArray(raw){const cleaned=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim(),start=cleaned.indexOf('['),end=cleaned.lastIndexOf(']');if(start<0||end<start)throw new Error('智能筛选返回格式异常');return JSON.parse(cleaned.slice(start,end+1))}
     function validCandidate(x,{sourceText='',requireTrace=false}={}){if(!x||typeof x!=='object')return null;const target=String(x.target||'').trim().slice(0,80),meaning=String(x.meaning||'').trim().slice(0,180),reason=String(x.reason||'').trim().slice(0,140),lang=x.lang==='fr'?'fr':x.lang==='en'?'en':'',level=/^(A1|A2|B1|B2|C1|C2)$/.test(x.level)?x.level:'B1',traceExample=requireTrace?sourceSentenceFor(sourceText,target):'',example=String(traceExample||x.example||'').trim().slice(0,240),pattern=targetPattern(target);if(!target||!meaning||!example||!lang||!pattern||!pattern.test(example))return null;const optional={translation:String(x.translation||'').trim().slice(0,240),cloze:'',explanation:String(x.explanation||'').trim().slice(0,360),grammar:Array.isArray(x.grammar)?x.grammar.slice(0,6):[],acceptedAnswers:Array.isArray(x.acceptedAnswers)?x.acceptedAnswers.slice(0,6):[]};return {target,meaning,example,reason,lang,level,...optional}}
     function stablePickedId(lang,target){const key=`${lang}:${norm(target)}`;let hash=2166136261;for(let index=0;index<key.length;index+=1){hash^=key.charCodeAt(index);hash=Math.imul(hash,16777619)}const slug=withoutMarks(target).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,28)||'card';return`picked-${lang}-${slug}-${(hash>>>0).toString(36)}`}
-    function addPicked(x,index,source){const existingIndex=state.picked.findIndex(p=>p.lang===x.lang&&norm(p.target)===norm(x.target)),existing=state.picked[existingIndex],id=existing?.id||stablePickedId(x.lang,x.target),card=normalizePickedCard({...existing,...x,id,source,addedAt:existing?.addedAt||dateKey()},index,source);if(existingIndex>=0)state.picked.splice(existingIndex,1,card);else state.picked.unshift(card);return id}
+    function addPicked(x,index,source){const existingIndex=state.picked.findIndex(p=>!p.wordbook&&p.lang===x.lang&&norm(p.target)===norm(x.target)),existing=state.picked[existingIndex],id=existing?.id||stablePickedId(x.lang,x.target),card=normalizePickedCard({...existing,...x,id,source,addedAt:existing?.addedAt||dateKey()},index,source);if(existingIndex>=0)state.picked.splice(existingIndex,1,card);else state.picked.unshift(card);return id}
     function renderCandidates(found,source,{container='#candidates'}={}){const root=$(container);if(!found.length){root.innerHTML='<div class="empty">暂时没有可用的练习卡。</div>';return}const previews=found.map((item,index)=>normalizePickedCard({...item,id:`preview-${index}`},index,source));root.innerHTML=`${found.map((x,i)=>`<div class="candidate"><div><b>${esc(x.target)}</b><small>${esc(x.meaning)} · ${esc(x.level)}</small><div class="card-preview">${esc(previews[i].cloze)}</div>${x.reason?`<small>${esc(x.reason)}</small>`:''}</div><button class="btn ghost candidate-add" data-pick="${i}">加入</button></div>`).join('')}<div class="candidate-actions"><button class="btn ghost" data-add-all>全部加入</button><button class="btn dark" data-add-practice>全部加入并练习</button><button class="btn ghost" data-practice-added hidden>练习已制成的卡片</button></div>`;const added=[];const addOne=(x,index)=>{const id=addPicked(x,index,source);if(!added.includes(id))added.push(id);return id};root.querySelectorAll('[data-pick]').forEach(button=>button.onclick=()=>{const x=found[+button.dataset.pick];addOne(x,+button.dataset.pick);save();button.textContent='已加入';button.disabled=true;root.querySelector('[data-practice-added]').hidden=false;toast('已生成练习卡：'+x.target)});root.querySelector('[data-add-all]').onclick=()=>{found.forEach(addOne);save();root.querySelectorAll('[data-pick]').forEach(button=>{button.textContent='已加入';button.disabled=true});root.querySelector('[data-add-all]').textContent='已全部加入';root.querySelector('[data-add-all]').disabled=true;root.querySelector('[data-practice-added]').hidden=false;toast(`已生成 ${added.length} 张练习卡，可以稍后再练`)};root.querySelector('[data-add-practice]').onclick=()=>{const ids=found.map(addOne);save();startPickedPractice(ids)};root.querySelector('[data-practice-added]').onclick=()=>startPickedPractice(added)}
     function textLengthBucket(text){const length=String(text||'').length;return length<100?'<100':length<500?'100-499':length<1500?'500-1499':'1500+'}
     let creationMode='material',lastRecommendedTargets=[];

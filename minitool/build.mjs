@@ -1,7 +1,7 @@
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';
 const root=process.cwd(),out=path.join(root,'minitool/dist');fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(path.join(out,'assets'),{recursive:true});
 for(const f of ['index.html','style.css','platform.js','app.js','core.js'])if(fs.existsSync('minitool/src/'+f))fs.copyFileSync('minitool/src/'+f,path.join(out,f));
-fs.copyFileSync('assets/passages.js',path.join(out,'passages.js'));
+for (const file of ['passages.js','wordlists.js','wordlists.css']) fs.copyFileSync(path.join('assets',file),path.join(out,file));
 fs.copyFileSync('favicon.svg',path.join(out,'favicon.svg'));fs.copyFileSync('assets/ts-fsrs.umd.js',path.join(out,'fsrs.js'));
 const routing=fs.readFileSync('assets/learning-routing.js','utf8');let schedule=routing.slice(routing.indexOf('  function gradeAnswer('),routing.indexOf('  const EVENT_PROPERTY_KEYS'));
 schedule=schedule.replace('card = {\n        ...record.fsrsCard,','card = Object.assign({}, record.fsrsCard, {').replace('last_review: record.fsrsCard.last_review ? new Date(record.fsrsCard.last_review) : undefined,\n      }','last_review: record.fsrsCard.last_review ? new Date(record.fsrsCard.last_review) : undefined,\n      })').replace('fsrsCard: {\n        ...scheduled,','fsrsCard: Object.assign({}, scheduled, {').replace('last_review: scheduled.last_review ? new Date(scheduled.last_review).toISOString() : null,\n      },','last_review: scheduled.last_review ? new Date(scheduled.last_review).toISOString() : null,\n      }),');
