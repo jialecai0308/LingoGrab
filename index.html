@@ -191,6 +191,20 @@
     .deck-word{border-bottom:1px solid var(--line)}.deck-word>summary{padding:14px 3px;cursor:pointer;min-height:52px}.deck-word>summary b{font-size:19px;font-family:var(--serif);margin-right:12px}.deck-word>summary span{font-size:13px;color:var(--muted)}.deck-word>div{padding:0 6px 12px;font-size:14px}.deck-word p{margin:8px 0}.deck-word .book-original{font-size:17px;color:var(--ink)}.deck-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.deck-pagination>span{font-size:13px;color:var(--muted)}.deck-pagination>div{display:flex;gap:8px;align-items:center}.deck-pagination button,.deck-pagination select{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;color:var(--ink);font-size:14px}.deck-pagination button:disabled{opacity:.4;cursor:default}.deck-detail-body .field input{font-size:16px}.deck-detail-body .button-row>.btn{min-height:48px}
     @media(max-width:600px){.creation-layout .pickup-primary{align-items:stretch;flex-direction:column}.creation-layout .pickup-primary>.btn{width:100%}.creation-layout .creation-link{text-align:center}#library .scope-tab{font-size:14px}.deck-word>summary span{display:block;margin-top:3px}.deck-pagination{justify-content:center}.deck-pagination>span{width:100%;text-align:center}.deck-pagination>div{width:100%;justify-content:space-between}.deck-pagination button,.deck-pagination select{padding-inline:9px}.creation-layout textarea{min-height:190px}.creation-preview>summary{font-size:19px}}
   </style>
+  <style>
+    .material-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .creation-layout .material-heading h2{margin:0}
+    .book-open,#bookClose{color:var(--sage-deep);border:1px solid var(--line);background:var(--paper);border-radius:10px;cursor:pointer}
+    .book-open{min-height:44px;padding:6px 14px;font-size:14px}
+    #bookPicker{color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:18px;width:min(560px,calc(100% - 24px));max-height:85vh;max-height:85dvh;padding:0;box-shadow:var(--shadow)}
+    #bookPicker::backdrop{background:rgba(31,49,59,.4)}
+    #bookPicker header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+    #bookPicker h2{font:normal 24px var(--serif);margin:0}#bookClose{width:44px;height:44px;font-size:24px}
+    .book-picker-body{padding:16px 20px 20px}.book-picker-body label,.book-picker-body strong{display:block;margin:10px 0 4px}
+    .book-picker-body input,.book-picker-body select,.book-picker-body textarea{display:block;width:100%;min-width:0;font:inherit}
+    .book-picker-body select,.book-picker-body textarea{padding:8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+    #bookUse{margin-top:10px}#bookStatus{color:var(--muted);margin:10px 0 0}
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -223,7 +237,7 @@
 
       <section class="screen" id="import"><div class="page"><div class="page-head"><div><h2>生成练习卡</h2></div></div>
         <div class="creation-layout"><div class="panel import-box">
-          <div id="materialComposer"><h2><label for="importText">粘贴原文</label></h2><textarea id="importText" placeholder="粘贴英语或法语原文"></textarea><div class="button-row pickup-primary"><button class="btn dark" id="aiAnalyseBtn">生成练习卡</button><button class="creation-link" id="openRecommendations" type="button">没有素材？智能推荐</button></div></div>
+          <div id="materialComposer"><div class="material-heading"><h2><label for="importText">原文</label></h2><button class="book-open" id="openBook" type="button">导入书籍</button></div><textarea id="importText" placeholder="粘贴英语或法语原文"></textarea><div class="button-row pickup-primary"><button class="btn dark" id="aiAnalyseBtn">生成练习卡</button><button class="creation-link" id="openRecommendations" type="button">没有素材？智能推荐</button></div></div>
           <div id="smart" hidden><button class="creation-link" id="backToMaterial" type="button">返回粘贴原文</button><h2>智能推荐</h2><div class="choice-row" id="smartScenes" aria-label="练习场景"><button class="on" data-smart-scene="work" aria-pressed="true">职场沟通</button><button data-smart-scene="travel" aria-pressed="false">旅行应急</button><button data-smart-scene="daily" aria-pressed="false">日常交流</button></div><div class="field"><label for="smartGoal">想练什么（选填）</label><input id="smartGoal" type="text" placeholder="例如：汇报项目进展"></div><div class="button-row"><button class="btn dark" id="smartRecommendBtn" type="button">生成练习卡</button></div></div>
         </div><details class="panel creation-preview" id="creationPreview" hidden><summary>练习卡预览</summary><div class="preview-tools"><button class="btn ghost" id="regenerateCards" type="button">换一组</button></div><div class="import-box"><p class="recommendation-status" id="pickupStatus" role="status" hidden></p><div id="candidates"></div><div id="smartCandidates" hidden></div></div></details></div>
       </div></section>
@@ -325,6 +339,24 @@
   <div class="modal-back" id="grammarModal"><div class="modal"><div class="modal-head"><h2>法语动词与时态速查</h2><button id="closeModal" aria-label="关闭">×</button></div><div class="tense-grid" id="tenseGrid"></div></div></div>
   <div class="modal-back" id="deckDetailModal" role="dialog" aria-modal="true" aria-labelledby="deckDetailTitle"><div class="modal"><div class="modal-head"><h2>词书预览</h2><button id="closeDeckDetail" aria-label="关闭">×</button></div><div class="deck-detail-body"><div class="deck-detail-kicker" id="deckDetailLang"></div><h3 id="deckDetailTitle"></h3><p id="deckDetailSubtitle"></p><div class="deck-detail-stats"><div><b id="deckDetailCount"></b><small>可直接练习</small></div><div><b id="deckDetailProgress"></b><small>全部练完</small></div></div><div class="field"><label for="deckSearch">搜索词条</label><input id="deckSearch" type="search" placeholder="单词、词组或中文"></div><div id="deckWords" aria-live="polite"></div><div class="deck-pagination" id="deckPagination" hidden><span id="deckPageStatus"></span><div><button class="btn ghost" id="deckPrevPage" type="button">上一页</button><select id="deckPageSelect" aria-label="词书页码"></select><button class="btn ghost" id="deckNextPage" type="button">下一页</button></div></div><div class="button-row"><button class="btn dark" id="deckDetailStart">开始学习这本词书</button></div></div></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="bookPicker" aria-labelledby="bookPickerTitle">
+    <header><h2 id="bookPickerTitle">导入书籍</h2><button id="bookClose" type="button" aria-label="关闭">×</button></header>
+    <div class="book-picker-body">
+      <label for="bookFile">选择 EPUB 或 TXT 文件</label>
+      <input type="file" id="bookFile" accept=".epub,.txt,application/epub+zip,text/plain">
+      <p id="bookStatus" role="status" hidden></p>
+      <div id="bookFields" hidden>
+        <strong id="bookTitle"></strong>
+        <label for="bookChapter">章节</label><select id="bookChapter"></select>
+        <div id="bookParts" hidden><label for="bookPart">片段</label><select id="bookPart"></select></div>
+        <label for="bookExcerpt">选用的原文</label>
+        <textarea id="bookExcerpt" rows="6" placeholder="可删去不想练的句子"></textarea>
+        <button type="button" class="btn dark" id="bookUse">使用这段原文</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="assets/passages.js" defer></script>
+  <script src="assets/book-import.js" defer></script>
   <script src="data/en-curated-cards.js"></script>
   <script src="data/tatoeba-corpus-starter.js"></script>
   <script src="assets/ts-fsrs.umd.js"></script>
