@@ -238,7 +238,7 @@
 
       <section class="screen" id="import"><div class="page"><div class="page-head"><div><h2>生成练习卡</h2></div></div>
         <div class="creation-layout"><div class="panel import-box">
-          <div id="materialComposer"><div class="material-heading"><h2><label for="importText">原文</label></h2><button class="book-open" id="openBook" type="button">导入书籍</button></div><textarea id="importText" placeholder="粘贴英语或法语原文"></textarea><div class="button-row pickup-primary"><button class="btn dark" id="aiAnalyseBtn">生成练习卡</button><button class="creation-link" id="openRecommendations" type="button">没有素材？智能推荐</button></div></div>
+          <div id="materialComposer"><div class="material-heading"><h2><label for="importText">原文</label></h2><div class="source-actions"><button class="book-open" id="openBook" type="button">导入书籍</button><button class="book-open" id="openFeeds" type="button">订阅内容</button></div></div><textarea id="importText" placeholder="粘贴英语或法语原文"></textarea><div class="button-row pickup-primary"><button class="btn dark" id="aiAnalyseBtn">生成练习卡</button><button class="creation-link" id="openRecommendations" type="button">没有素材？智能推荐</button></div></div>
           <div id="smart" hidden><button class="creation-link" id="backToMaterial" type="button">返回粘贴原文</button><h2>智能推荐</h2><div class="choice-row" id="smartScenes" aria-label="练习场景"><button class="on" data-smart-scene="work" aria-pressed="true">职场沟通</button><button data-smart-scene="travel" aria-pressed="false">旅行应急</button><button data-smart-scene="daily" aria-pressed="false">日常交流</button></div><div class="field"><label for="smartGoal">想练什么（选填）</label><input id="smartGoal" type="text" placeholder="例如：汇报项目进展"></div><div class="button-row"><button class="btn dark" id="smartRecommendBtn" type="button">生成练习卡</button></div></div>
         </div><details class="panel creation-preview" id="creationPreview" hidden><summary>练习卡预览</summary><div class="preview-tools"><button class="btn ghost" id="regenerateCards" type="button">换一组</button></div><div class="import-box"><p class="recommendation-status" id="pickupStatus" role="status" hidden></p><div id="candidates"></div><div id="smartCandidates" hidden></div></div></details></div>
       </div></section>
@@ -340,6 +340,14 @@
   <div class="modal-back" id="grammarModal"><div class="modal"><div class="modal-head"><h2>法语动词与时态速查</h2><button id="closeModal" aria-label="关闭">×</button></div><div class="tense-grid" id="tenseGrid"></div></div></div>
   <div class="modal-back" id="deckDetailModal" role="dialog" aria-modal="true" aria-labelledby="deckDetailTitle"><div class="modal"><div class="modal-head"><h2>词书预览</h2><button id="closeDeckDetail" aria-label="关闭">×</button></div><div class="deck-detail-body"><div class="deck-detail-kicker" id="deckDetailLang"></div><h3 id="deckDetailTitle"></h3><p id="deckDetailSubtitle"></p><div class="deck-detail-stats"><div><b id="deckDetailCount"></b><small>可直接练习</small></div><div><b id="deckDetailProgress"></b><small>全部练完</small></div></div><div class="field"><label for="deckSearch">搜索词条</label><input id="deckSearch" type="search" placeholder="单词、词组或中文"></div><div id="deckWords" aria-live="polite"></div><div class="deck-pagination" id="deckPagination" hidden><span id="deckPageStatus"></span><div><button class="btn ghost" id="deckPrevPage" type="button">上一页</button><select id="deckPageSelect" aria-label="词书页码"></select><button class="btn ghost" id="deckNextPage" type="button">下一页</button></div></div><div class="button-row"><button class="btn dark" id="deckDetailStart">开始学习这本词书</button></div></div></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="feedDialog" class="wl-dialog" aria-labelledby="feedTitle">
+    <div class="wl-head"><h2 id="feedTitle">订阅内容</h2><button type="button" class="wl-button" aria-label="关闭订阅" id="feedClose">×</button></div>
+    <div id="feedSaved" hidden><label>我的订阅<select id="feedSources"></select></label><button class="book-open" id="feedRefresh">刷新</button> <button class="creation-link" id="feedRemove">取消订阅</button></div>
+    <form id="feedAdd"><label for="feedUrl">订阅地址</label><div class="feed-input"><input type="url" id="feedUrl" placeholder="粘贴 RSS 或 Atom 链接" required><button type="submit" class="wl-button">订阅</button></div></form>
+    <details class="feed-examples"><summary>试一个公开来源</summary><button class="book-open" id="feedBBC">BBC 6 Minute English</button> <button class="book-open" id="feedNASA">NASA</button></details>
+    <div id="feedResult" hidden><label>最新内容<select id="feedItems"></select></label><label id="feedKind" for="feedText">原文</label><select id="feedPart" aria-label="选择段落" hidden></select><textarea id="feedText" rows="6"></textarea><div class="source-actions"><button type="button" id="feedUse" class="wl-button wl-primary">使用这段原文</button><button type="button" id="feedTranscript" class="book-open" hidden>读取逐字稿</button></div></div>
+    <p id="feedStatus" role="status"></p>
+  </dialog>
   <dialog id="bookPicker" aria-labelledby="bookPickerTitle">
     <header><h2 id="bookPickerTitle">导入书籍</h2><button id="bookClose" type="button" aria-label="关闭">×</button></header>
     <div class="book-picker-body">
@@ -358,6 +366,7 @@
   </dialog>
   <script src="assets/wordlists.js"></script>
   <script src="assets/passages.js" defer></script>
+  <script src="assets/feed-reader.js" defer></script>
   <script src="assets/book-import.js" defer></script>
   <script src="data/en-curated-cards.js"></script>
   <script src="data/tatoeba-corpus-starter.js"></script>

@@ -89,7 +89,7 @@ async function fixture(encrypted = false) {
       await p.goto('http://127.0.0.1:'+server.address().port+(isMini?'/minitool/dist/index.html':'/'));await start();
       await p.getByRole('button',{name:'＋ 导入词书'}).click();await p.locator('#wlName').fill('旅行随身词书');
       await p.locator('#wlRows').fill('pack light  轻装出行\n');await p.locator('#wlSave').click();await p.getByText('轻装出行',{exact:true}).first().waitFor();
-      await p.locator('.wl-head button').click();await p.reload();await start();
+      await p.getByRole('dialog',{name:'旅行随身词书'}).getByRole('button',{name:'关闭',exact:true}).click();await p.reload();await start();
       await p.getByRole('button',{name:'旅行随身词书'}).click();assert.equal(await p.locator('#wlItems li').count(),1);
       await p.locator('#wlPractice').click();await p.locator('#answer').fill('pack light');await p.locator('#answer').press('Enter');
       await p.waitForFunction(()=>document.querySelector('#feedback')?.textContent.includes('答对'));
@@ -100,6 +100,21 @@ async function fixture(encrypted = false) {
       await p.locator('#wlSave').click();await p.waitForFunction(()=>document.querySelectorAll('#wlItems li').length===2);
       await p.locator('#wlFind').fill('跟进');assert.equal(await p.locator('#wlItems li').count(),1);
       await p.close();
+    }
+    {
+      const p=await browser.newPage({viewport:{width:390,height:844}});await isolatePage(p);
+      const feed='https://feed.example.org/english',transcript='https://feed.example.org/ep.vtt';let version=1;
+      await p.route(feed,route=>route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},body:
+        '<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Travel English</title><item><title>Trip '+version+'</title><guid>ep1</guid><description>We can pack light and leave early.</description><enclosure type="audio/mpeg" url="https://feed.example.org/episode.mp3"/><podcast:transcript type="text/vtt" url="'+transcript+'"/></item><item><title>Duplicate</title><guid>ep1</guid><description>Same item.</description></item></channel></rss>'}));
+      await p.route(transcript,route=>route.fulfill({headers:{'access-control-allow-origin':'*'},body:'WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nI will follow up with the hotel tomorrow.'}));
+      await p.goto('http://127.0.0.1:'+server.address().port);await p.evaluate(()=>go('import'));
+      await p.locator('#openFeeds').click();await p.locator('#feedUrl').fill(feed);await p.locator('#feedAdd button').click();
+      await p.locator('#feedResult').waitFor();assert.equal(await p.locator('#feedItems option').count(),1);assert.equal(await p.locator('#feedKind').innerText(),'节目简介');
+      await p.locator('#feedTranscript').click();await p.waitForFunction(()=>document.querySelector('#feedKind').textContent==='节目逐字稿');
+      await p.locator('#feedUse').click();assert.equal(await p.locator('#importText').inputValue(),'I will follow up with the hotel tomorrow.');
+      version=2;await p.reload();await p.evaluate(()=>go('import'));await p.locator('#openFeeds').click();
+      await p.waitForFunction(()=>document.querySelector('#feedItems option')?.textContent==='Trip 2');
+      await p.locator('#feedRemove').click();assert.equal(await p.locator('#feedSaved').isVisible(),false);await p.close();
     }
     if (process.env.LG_SAMPLE_EPUB) {
       const p = await browser.newPage();
