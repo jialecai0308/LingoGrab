@@ -82,6 +82,25 @@ async function fixture(encrypted = false) {
       assert.equal(await source.inputValue(),sentence);
       await p.close();
     }
+    for (const isMini of [false,true]) {
+      const p=await browser.newPage({viewport:{width:390,height:844}});await isolatePage(p);
+      if(isMini)await p.addInitScript(()=>{window.xhs={launchOptions:{miniToolEnv:{buildVersion:9490000}},miniTool:{getStorage:async({key})=>({data:sessionStorage.getItem(key)}),setStorage:async({key,data})=>{sessionStorage.setItem(key,data);return {errMsg:'setStorage:ok'}}}}});
+      const start=async()=>{await p.locator(isMini?'[data-view="library"]':'button[data-screen="library"]:visible').first().click()};
+      await p.goto('http://127.0.0.1:'+server.address().port+(isMini?'/minitool/dist/index.html':'/'));await start();
+      await p.getByRole('button',{name:'＋ 导入词书'}).click();await p.locator('#wlName').fill('旅行随身词书');
+      await p.locator('#wlRows').fill('pack light  轻装出行\n');await p.locator('#wlSave').click();await p.getByText('轻装出行',{exact:true}).first().waitFor();
+      await p.locator('.wl-head button').click();await p.reload();await start();
+      await p.getByRole('button',{name:'旅行随身词书'}).click();assert.equal(await p.locator('#wlItems li').count(),1);
+      await p.locator('#wlPractice').click();await p.locator('#answer').fill('pack light');await p.locator('#answer').press('Enter');
+      await p.waitForFunction(()=>document.querySelector('#feedback')?.textContent.includes('答对'));
+      await start();await p.getByRole('button',{name:'＋ 导入词书'}).click();
+      const rows='word,meaning\n"pack light","轻装出行"\nfollow up,跟进';
+      if(!isMini)await p.locator('#wlFileSlot input').setInputFiles({name:'旅行随身词书.csv',mimeType:'text/csv',buffer:Buffer.from(rows)});
+      else{await p.locator('#wlName').fill('旅行随身词书');await p.locator('#wlRows').fill(rows)}
+      await p.locator('#wlSave').click();await p.waitForFunction(()=>document.querySelectorAll('#wlItems li').length===2);
+      await p.locator('#wlFind').fill('跟进');assert.equal(await p.locator('#wlItems li').count(),1);
+      await p.close();
+    }
     if (process.env.LG_SAMPLE_EPUB) {
       const p = await browser.newPage();
       await isolatePage(p);
