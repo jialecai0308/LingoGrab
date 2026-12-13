@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /minitool/
+Disallow: /delivery/
 
 Sitemap: https://lingograb.com/sitemap.xml
