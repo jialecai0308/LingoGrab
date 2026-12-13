@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 
-const sources = [["index.html","site/index.html"],["admin.html","site/admin.html"],["assets","site/assets"],["data","site/data"],["favicon.svg","site/favicon.svg"],["robots.txt","site/robots.txt"],["sitemap.xml","site/sitemap.xml"],["site.webmanifest","site/site.webmanifest"],["middleware.js","site/middleware.js"]];
+const sources = [["indexnow-key.txt","site/indexnow-key.txt"],["index.html","site/index.html"],["admin.html","site/admin.html"],["assets","site/assets"],["data","site/data"],["favicon.svg","site/favicon.svg"],["robots.txt","site/robots.txt"],["sitemap.xml","site/sitemap.xml"],["site.webmanifest","site/site.webmanifest"],["middleware.js","site/middleware.js"]];
 const root = process.cwd(), out = path.join(root, 'delivery');
 await rm(out, {recursive:true, force:true});
 await mkdir(out, {recursive:true});

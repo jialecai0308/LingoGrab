@@ -25,6 +25,7 @@ jobs:
           cache: npm
           cache-dependency-path: ci/package-lock.json
       - run: npm ci --prefix ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/submit-indexnow.mjs --check
       - run: node ci/check-content-release.mjs
       - run: node minitool/build.mjs
       - run: node --test minitool/test/*.cjs
@@ -60,3 +61,17 @@ jobs:
           path: delivery/
           if-no-files-found: error
           retention-days: 14
+
+  search-discovery:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality-delivery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/submit-indexnow.mjs
