@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://lingograb.com/</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://lingograb.com/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hans/article-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hans/epub-to-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hans/import-vocabulary.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hant/article-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hant/epub-to-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/zh-hant/import-vocabulary.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/en/article-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/en/epub-to-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/en/import-vocabulary.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/fr/article-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/fr/epub-to-flashcards.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://lingograb.com/guides/fr/import-vocabulary.html</loc><lastmod>2026-12-29</lastmod></url>
 </urlset>
